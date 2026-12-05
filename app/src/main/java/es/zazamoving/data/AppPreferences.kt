@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -189,10 +190,19 @@ class AppPreferences(private val store: DataStore<Preferences>) {
     suspend fun updatePlace(id: String, name: String, icon: String, folder: String) =
         editPlaces { places -> places.map { if (it.id == id) it.copy(name = name, icon = icon, folder = folder) else it } }
 
+    suspend fun whatsNewSeen(): Int = store.data.first()[WHATS_NEW_SEEN] ?: 0
+
+    suspend fun setWhatsNewSeen(versionCode: Int) = set(WHATS_NEW_SEEN, versionCode)
+
     /** Lugares guardados, en el orden en que se crearon. */
     val savedPlaces: Flow<List<SavedPlace>> = store.data.map { SavedPlaceCodec.decode(it[SAVED_PLACES]) }
 
     suspend fun addPlace(place: SavedPlace) = editPlaces { it + place }
+
+    /** Los sitios de un fichero, al final, con sus carpetas nuevas (en una sola escritura). */
+    suspend fun importPlaces(places: List<SavedPlace>, newFolders: List<String>) = editAll { folders, saved ->
+        (folders + newFolders.filter { name -> folders.none { it.name == name } }.map { PlaceFolder(it) }) to (saved + places)
+    }
 
     /**
      * Carpetas en orden, con su icono; incluye las vacías y las que sólo salen
@@ -227,6 +237,14 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun deleteFolder(name: String) = editAll { folders, places -> PlaceEdits.deleteFolder(folders, places, name) }
 
+    /** Vuelve a un estado anterior (deshacer un borrado grande). */
+    suspend fun restorePlaces(folders: List<PlaceFolder>, places: List<SavedPlace>) = editAll { _, _ -> folders to places }
+
+    suspend fun deleteFolderWithPlaces(name: String) = editAll { folders, places -> PlaceEdits.deleteFolderWithPlaces(folders, places, name) }
+
+    suspend fun undoImport(ids: Set<String>, createdFolders: List<String>) =
+        editAll { folders, places -> PlaceEdits.undoImport(folders, places, ids, createdFolders) }
+
     suspend fun orderFolders(names: List<String>) = editAll { folders, places -> PlaceEdits.orderFolders(folders, names) to places }
 
     /** Tras arrastrar: ids en su nuevo orden con la carpeta en la que han quedado. */
@@ -251,6 +269,8 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         val VISIBLE_MODES = stringSetPreferencesKey("visible_modes")
         val THEME = stringPreferencesKey("theme")
         val SAVED_PLACES = stringPreferencesKey("saved_places")
+        /** versionCode cuyas novedades ya se enseñaron. */
+        val WHATS_NEW_SEEN = intPreferencesKey("whats_new_seen")
         val FOLDER_ICONS = stringPreferencesKey("folder_icons")
         val THEME_COLOR = stringPreferencesKey("theme_color")
         val MAP_LAT = doublePreferencesKey("map_lat")

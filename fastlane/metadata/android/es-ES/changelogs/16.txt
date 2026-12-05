@@ -1,0 +1,5 @@
+Importa y exporta tus ubicaciones (GPX, KML o KMZ), p. ej. desde y hacia CoMaps, en Favoritos.
+Las importaciones y las carpetas borradas con sus ubicaciones se pueden deshacer.
+Con muchas ubicaciones: buscador y carpetas plegadas en Favoritos y en la lista del mapa.
+En Bizi, si tu estación de salida se queda sin bicis o la de llegada sin sitio, te lleva a otra y te avisa con una notificación.
+Cerca y Favoritos, con un diseño más claro: los botones de Bizi, bus y tranvía se leen bien en modo oscuro.

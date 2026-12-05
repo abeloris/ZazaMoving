@@ -7,6 +7,11 @@ import android.content.Context
 import android.content.IntentFilter
 import android.view.WindowManager
 import android.content.Intent
+import com.google.android.material.snackbar.Snackbar
+import es.zazamoving.ui.places.PlaceImporter
+import es.zazamoving.ui.common.WhatsNew
+import androidx.core.content.IntentCompat
+import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
@@ -97,7 +102,11 @@ class MainActivity : AppCompatActivity() {
             showTab(R.id.nav_map)
         }
         openStopFrom(intent)
-        if (savedInstanceState == null) openSharedFrom(intent)
+        if (savedInstanceState == null && !importFrom(intent)) openSharedFrom(intent)
+        // Tras actualizar, una vez: las novedades (no sobre la pantalla de bloqueo).
+        if (savedInstanceState == null) {
+            lifecycleScope.launch { if (!_lockScreen.value) WhatsNew.showIfUpdated(this@MainActivity, appContainer.preferences) }
+        }
 
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             // Sobre la pantalla de bloqueo, el resto de la app no se abre.
@@ -302,7 +311,38 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openStopFrom(intent)
-        openSharedFrom(intent)
+        if (!importFrom(intent)) openSharedFrom(intent)
+    }
+
+    /**
+     * Un fichero de ubicaciones (GPX, KML o KMZ) abierto o compartido desde
+     * otra app, p. ej. al exportar una lista en CoMaps. true si lo era.
+     */
+    private fun importFrom(intent: Intent): Boolean {
+        val uri = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        } ?: return false
+        // Una sola vez: al girar la pantalla no se vuelve a importar.
+        intent.action = null
+        importPlaces(uri)
+        return true
+    }
+
+    /** Importa ubicaciones de [uri] (pregunta antes) y, si se guardan, enseña Favoritos. */
+    fun importPlaces(uri: Uri) {
+        lifecycleScope.launch {
+            PlaceImporter.import(this@MainActivity, viewModel, uri) { plan ->
+                supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+                binding.bottomNavigation.selectedItemId = R.id.nav_favourites
+                val count = plan.places.size
+                Snackbar.make(binding.root, resources.getQuantityString(R.plurals.import_done, count, count), Snackbar.LENGTH_LONG)
+                    .setAnchorView(binding.bottomNavigation)
+                    .setAction(R.string.undo) { viewModel.undoImport(plan) }
+                    .show()
+            }
+        }
     }
 
     /** Desde el widget: abre el mapa en la parada (una vez; al recrear la actividad no se repite). */

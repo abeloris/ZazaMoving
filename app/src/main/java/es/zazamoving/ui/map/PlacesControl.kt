@@ -6,21 +6,23 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.OvershootInterpolator
-import android.widget.TextView
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
-import androidx.core.widget.TextViewCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.shape.RelativeCornerSize
 import com.google.android.material.shape.ShapeAppearanceModel
 import es.zazamoving.R
+import es.zazamoving.core.places.PlaceList
+import es.zazamoving.core.places.PlaceListRow
 import es.zazamoving.core.places.SavedPlace
 import es.zazamoving.core.places.byFolder
 import es.zazamoving.databinding.FragmentMapBinding
-import es.zazamoving.databinding.ItemPlacePickBinding
 import es.zazamoving.databinding.SheetPlacesBinding
 import es.zazamoving.ui.MainViewModel
 import es.zazamoving.ui.common.capHeight
@@ -140,18 +142,28 @@ class PlacesControl(
                     .apply { bottomMargin = (12 * density).toInt() },
             )
         }
+        // Con muchas ubicaciones no caben todas como botones: se ponen las primeras
+        // y uno de lista que abre la lista (con buscador), en esa carpeta si se está dentro.
         val folder = openFolder
-        if (folder == null) {
-            places.filter { it.folder.isEmpty() }.forEach { place ->
-                add(PlaceIcon.of(place.icon).drawable, place.name, white, accent) { onPlace(place) }
-            }
-            mapFolders().forEach { name ->
-                add(PlaceIcon.folderDrawable(viewModel.folderIcon(name)), name, folderBg, onFolder) { openPlaceFolder(name) }
+        val entries: List<() -> Unit> = if (folder == null) {
+            places.filter { it.folder.isEmpty() }.map { place ->
+                { add(PlaceIcon.of(place.icon).drawable, place.name, white, accent) { onPlace(place) } }
+            } + mapFolders().map { name ->
+                { add(PlaceIcon.folderDrawable(viewModel.folderIcon(name)), name, folderBg, onFolder) { openPlaceFolder(name) } }
             }
         } else {
-            places.filter { it.folder == folder }.forEach { place ->
-                add(PlaceIcon.of(place.icon).drawable, place.name, white, accent) { onPlace(place) }
+            places.filter { it.folder == folder }.map { place ->
+                { add(PlaceIcon.of(place.icon).drawable, place.name, white, accent) { onPlace(place) } }
             }
+        }
+        if (entries.size <= MAX_BUTTONS) {
+            entries.forEach { it() }
+        } else {
+            entries.take(MAX_BUTTONS - 1).forEach { it() }
+            val total = if (folder == null) places.size else places.count { it.folder == folder }
+            add(R.drawable.ic_list, context.getString(R.string.places_show_all, total), folderBg, onFolder) { showPicker(folder) }
+        }
+        if (folder != null) {
             add(R.drawable.ic_arrow_back, context.getString(R.string.places_folder_back), white, muted) { openPlaceFolder(null) }
         }
         // Hasta cinco botones a la vista; con más, la columna se desplaza.
@@ -245,8 +257,13 @@ class PlacesControl(
         button.imageTintList = ColorStateList.valueOf(MaterialColors.getColor(button, foreground))
     }
 
-    /** Lista de ubicaciones guardadas: un toque y la cámara va allí. */
-    fun showPicker() {
+    /**
+     * Lista de ubicaciones guardadas: un toque y la cámara va allí. Pensada
+     * para muchas: sólo crea las filas a la vista, las carpetas se abren y
+     * cierran (con muchos sitios empiezan cerradas) y, con bastantes, hay
+     * buscador (sin tildes, por nombre o carpeta).
+     */
+    fun showPicker(folder: String? = null) {
         val sheet = BottomSheetDialog(context)
         placesSheetOpen = true
         setPlacesButtonOpen(true)
@@ -256,43 +273,64 @@ class PlacesControl(
         }
         val content = SheetPlacesBinding.inflate(LayoutInflater.from(context))
         val current = places
+        val folderOrder = viewModel.folderNames
+        // Desde una carpeta de la columna de botones: la lista abre con esa carpeta abierta.
+        var openFolders = folder?.let { setOf(it) } ?: PlaceList.initiallyOpen(current)
+        var query = ""
         content.empty.isVisible = current.isEmpty()
-        current.byFolder(viewModel.folderNames).forEach { (folder, inFolder) ->
-            if (folder.isNotEmpty()) {
-                val header = TextView(context).apply {
-                    text = folder
-                    setTextAppearance(MR.style.TextAppearance_Material3_LabelLarge)
-                    setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-                    setCompoundDrawablesRelativeWithIntrinsicBounds(PlaceIcon.folderDrawable(viewModel.folderIcon(folder)), 0, 0, 0)
-                    TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(currentTextColor))
-                    compoundDrawablePadding = context.dp(12f)
-                    val h = context.dp(24f)
-                    setPadding(h, h / 2, h, h / 4)
-                }
-                content.list.addView(header)
-            }
-            inFolder.forEach { place ->
-                val row = ItemPlacePickBinding.inflate(LayoutInflater.from(context), content.list, true)
-                row.icon.setImageResource(PlaceIcon.of(place.icon).drawable)
-                row.name.text = place.name
-                row.root.setOnClickListener {
-                    sheet.dismiss()
-                    onPlace(place)
-                }
-            }
+        content.searchBox.isVisible = current.size >= PlaceList.SEARCH_FROM
+
+        lateinit var adapter: PlacePickAdapter
+        fun refresh() {
+            val rows = PlaceList.rows(current, folderOrder, openFolders, query)
+            adapter.submitList(rows)
+            content.noResults.isVisible = current.isNotEmpty() && rows.isEmpty()
         }
+        adapter = PlacePickAdapter(
+            folderIcon = { PlaceIcon.folderDrawable(viewModel.folderIcon(it)) },
+            onPlace = { place ->
+                sheet.dismiss()
+                onPlace(place)
+            },
+            onFolder = { name ->
+                openFolders = if (name in openFolders) openFolders - name else openFolders + name
+                refresh()
+            },
+        )
+        content.list.layoutManager = LinearLayoutManager(context)
+        content.list.adapter = adapter
+        content.list.itemAnimator = null
+        content.search.doAfterTextChanged {
+            query = it?.toString().orEmpty()
+            refresh()
+            content.list.scrollToPosition(0)
+        }
+        refresh()
+        folder?.let { name ->
+            val index = adapter.currentList.indexOfFirst { it is PlaceListRow.Folder && it.name == name }
+            if (index > 0) (content.list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(index, 0)
+        }
+
         content.saveView.setOnClickListener {
             sheet.dismiss()
             onSaveView()
         }
         sheet.setContentView(content.root)
-        // Con muchas ubicaciones la lista se desplaza; la hoja no pasa de media pantalla.
-        content.scroll.capHeight(0.5)
+        // La lista se desplaza dentro; la hoja, abierta del todo, sin pasar de 6/10 de pantalla.
+        content.list.layoutParams = content.list.layoutParams.apply {
+            if (current.size >= PlaceList.SEARCH_FROM) height = (context.resources.displayMetrics.heightPixels * 0.55).toInt()
+        }
+        content.list.capHeight(0.55)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
         sheet.show()
     }
 
     private companion object {
         const val ANIMATION_MS = 220L
         const val STAGGER_MS = 35L
+
+        /** Botones como mucho en la columna (por nivel); con más, el último abre la lista. */
+        const val MAX_BUTTONS = 8
     }
 }

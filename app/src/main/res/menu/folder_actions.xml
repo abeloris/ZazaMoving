@@ -2,5 +2,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/folder_icon" android:title="@string/folder_action_icon" />
     <item android:id="@+id/folder_rename" android:title="@string/folder_action_rename" />
+    <item android:id="@+id/folder_export" android:title="@string/folder_action_export" />
     <item android:id="@+id/folder_delete" android:title="@string/folder_action_delete" />
 </menu>

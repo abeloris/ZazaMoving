@@ -10,28 +10,22 @@ import es.zazamoving.R
 import es.zazamoving.core.transport.TransportMode
 
 /**
- * Fila de chips Bizi / Bus / Tranvía para activar o desactivar modos. En el
- * mapa ([onMap]) van como los botones redondos: blancos, con sombra, y el
- * icono gris cuando el modo está oculto.
+ * Fila de chips Bizi / Bus / Tranvía del mapa para activar o desactivar
+ * modos: como los botones redondos (blancos, con sombra) y el icono gris
+ * cuando el modo está oculto. En Cerca van como botones: ver [ModeToggles].
  */
 class ModeChips(
     group: ChipGroup,
-    private val onMap: Boolean = false,
     private val onChange: (TransportMode, Boolean) -> Unit,
 ) {
     private val chips: Map<TransportMode, Chip> = TransportMode.entries.associateWith { mode ->
         val context = group.context
-        val layout = if (onMap) R.layout.item_map_mode_chip else R.layout.item_mode_chip
-        val chip = LayoutInflater.from(context).inflate(layout, group, false) as Chip
+        val chip = LayoutInflater.from(context).inflate(R.layout.item_map_mode_chip, group, false) as Chip
         chip.text = context.getString(ModeStyle.label(mode))
         chip.setChipIconResource(ModeStyle.icon(mode))
         val modeColor = ContextCompat.getColor(context, ModeStyle.color(mode))
-        chip.chipIconTint = if (onMap) {
-            val off = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOutline)
-            ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(modeColor, off))
-        } else {
-            ColorStateList.valueOf(modeColor)
-        }
+        val off = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOutline)
+        chip.chipIconTint = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(modeColor, off))
         chip.setOnClickListener { onChange(mode, chip.isChecked) }
         group.addView(chip)
         chip

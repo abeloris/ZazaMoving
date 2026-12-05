@@ -17,8 +17,16 @@ import es.zazamoving.databinding.ItemStopBinding
 import es.zazamoving.ui.StopItem
 import es.zazamoving.ui.common.ModeStyle
 import es.zazamoving.ui.common.Texts
+import es.zazamoving.ui.common.dp
+import es.zazamoving.ui.common.groupedBackground
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.R as MR
 
-/** Lista de paradas, compartida por "Cerca", "Favoritos" y la elección del widget (sin estrella: [onFavourite] null). */
+/**
+ * Lista de paradas, compartida por "Cerca", "Favoritos" y la elección del
+ * widget (sin estrella: [onFavourite] null). Las filas van juntas en una
+ * tarjeta (Material 3 Expressive), como las ubicaciones de Favoritos.
+ */
 class StopAdapter(
     private val onClick: (StopItem) -> Unit,
     private val onFavourite: ((StopItem) -> Unit)? = null,
@@ -29,7 +37,28 @@ class StopAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
         Holder(ItemStopBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it == SHAPE }) shape(holder, position) else onBindViewHolder(holder, position)
+    }
+
+    /** Las esquinas dependen de los vecinos: al cambiar la lista se repintan (sin rehacer las filas). */
+    override fun onCurrentListChanged(previousList: MutableList<StopItem>, currentList: MutableList<StopItem>) {
+        if (currentList.isNotEmpty()) notifyItemRangeChanged(0, currentList.size, SHAPE)
+    }
+
+    private fun shape(holder: Holder, position: Int) {
+        val view = holder.itemView
+        val first = position == 0
+        val last = position == itemCount - 1
+        view.background = view.groupedBackground(first, last, outer = CARD_CORNER, inner = ROW_CORNER, MR.attr.colorSurfaceContainer)
+        val params = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val side = view.context.dp(16f)
+        params.setMargins(side, if (first) 0 else view.context.dp(ROW_GAP), side, 0)
+        view.layoutParams = params
+    }
+
     override fun onBindViewHolder(holder: Holder, position: Int) {
+        shape(holder, position)
         val item = getItem(position)
         val context = holder.itemView.context
         val stop = item.stop
@@ -56,12 +85,22 @@ class StopAdapter(
             distance.text = Texts.distance(context, item.distanceMeters).orEmpty()
             favourite.isVisible = onFavourite != null
             favourite.setImageResource(if (item.favourite) R.drawable.ic_star else R.drawable.ic_star_border)
+            favourite.imageTintList = ColorStateList.valueOf(
+                MaterialColors.getColor(favourite, if (item.favourite) androidx.appcompat.R.attr.colorPrimary else MR.attr.colorOnSurfaceVariant),
+            )
             favourite.contentDescription = context.getString(
                 if (item.favourite) R.string.favourite_remove else R.string.favourite_add,
             )
             favourite.setOnClickListener { onFavourite?.invoke(item) }
             root.setOnClickListener { onClick(item) }
         }
+    }
+
+    private companion object {
+        const val SHAPE = "shape"
+        const val CARD_CORNER = 20f
+        const val ROW_CORNER = 4f
+        const val ROW_GAP = 2f
     }
 
     private object Diff : DiffUtil.ItemCallback<StopItem>() {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La versión de pruebas se distingue de la publicada en el lanzador. -->
+    <string name="app_name">ZazaMoving (pruebas)</string>
+</resources>

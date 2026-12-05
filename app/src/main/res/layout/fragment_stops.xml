@@ -26,19 +26,14 @@
             android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <HorizontalScrollView
+    <!-- Bizi / Bus / Tranvía: grupo de botones conectados (ModeToggles). -->
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/mode_toggles"
+        style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:paddingHorizontal="16dp"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/mode_chips"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:singleLine="true" />
-    </HorizontalScrollView>
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp" />
 
     <TextView
         android:id="@+id/header"
@@ -60,7 +55,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingBottom="8dp" />
+                android:paddingBottom="16dp" />
 
             <TextView
                 android:id="@+id/empty"
@@ -70,6 +65,8 @@
                 android:gravity="center"
                 android:padding="32dp"
                 android:text="@string/list_empty"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

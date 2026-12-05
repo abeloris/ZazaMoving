@@ -88,9 +88,12 @@ object StopMarkers {
     private const val LAYER_PLACES = "saved-places"
     private const val LAYER_PLACES_LABEL = "saved-places-label"
     private const val LAYER_PLACES_ICON = "saved-places-icon"
+
+    /** El icono dentro del punto, desde aquí (antes el punto es pequeño); el nombre, desde aquí. */
+    private const val PLACE_ICON_ZOOM = 14.5f
+    private const val PLACE_LABEL_ZOOM = 12.5f
     private const val PROP_ICON = "icon"
-    private const val PLACE_RADIUS_DP = 13f
-    private const val PLACE_ICON_DP = 16f
+    private const val PLACE_RADIUS_DP = 10.5f
     private const val ICON_LIGHT = 0xFFFFFFFF.toInt()
     private const val LAYER_PICKED = "picked-place"
     private const val PICKED_PIN = "picked-pin"
@@ -169,28 +172,31 @@ object StopMarkers {
             // Ubicaciones guardadas: círculo relleno del color del tema con su icono
             // dentro (el mismo que en los botones y en Favoritos) y el nombre debajo.
             CircleLayer(LAYER_PLACES, PLACES_SOURCE_ID).withProperties(
-                PropertyFactory.circleRadius(PLACE_RADIUS_DP),
+                PropertyFactory.circleRadius(placeRadius()),
                 PropertyFactory.circleColor(place),
                 PropertyFactory.circleStrokeColor(if (night) "#000000" else "#FFFFFF"),
-                PropertyFactory.circleStrokeWidth(2f),
+                PropertyFactory.circleStrokeWidth(1.5f),
             ),
             SymbolLayer(LAYER_PLACES_ICON, PLACES_SOURCE_ID).withProperties(
                 PropertyFactory.iconImage(Expression.get(PROP_ICON)),
-                PropertyFactory.iconSize(PLACE_ICON_DP / ICON_DP),
+                PropertyFactory.iconSize(placeIconSize()),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-            ),
+            ).also { it.minZoom = PLACE_ICON_ZOOM },
+            // El nombre se oculta sólo si pisaría otro (y de muy lejos).
             SymbolLayer(LAYER_PLACES_LABEL, PLACES_SOURCE_ID).withProperties(
                 PropertyFactory.textField(Expression.get(PROP_NAME)),
-                PropertyFactory.textSize(12f),
+                PropertyFactory.textSize(11f),
                 PropertyFactory.textFont(arrayOf(MapStyleLoader.FONT_BOLD)),
                 PropertyFactory.textAnchor("top"),
-                PropertyFactory.textOffset(arrayOf(0f, 1.4f)),
+                PropertyFactory.textOffset(arrayOf(0f, 1.1f)),
                 PropertyFactory.textColor(place),
                 PropertyFactory.textHaloColor(halo),
                 PropertyFactory.textHaloWidth(1.5f),
-                PropertyFactory.textAllowOverlap(true),
-            ),
+                PropertyFactory.textMaxWidth(8f),
+                PropertyFactory.textAllowOverlap(false),
+                PropertyFactory.textPadding(1f),
+            ).also { it.minZoom = PLACE_LABEL_ZOOM },
             // El sitio elegido: una chincheta del color del tema, con la punta en el sitio.
             SymbolLayer(LAYER_PICKED, PICKED_SOURCE_ID).withProperties(
                 PropertyFactory.iconImage(PICKED_PIN),
@@ -247,6 +253,18 @@ object StopMarkers {
         icon.setTint(color)
         return icon.toBitmap(size, size)
     }
+
+    /** Radio del punto de una ubicación: pequeño de lejos y [PLACE_RADIUS_DP] de cerca. */
+    private fun placeRadius(): Expression = Expression.interpolate(
+        Expression.linear(), Expression.zoom(),
+        Expression.stop(12, 4f), Expression.stop(PLACE_ICON_ZOOM, 7.5f), Expression.stop(17, PLACE_RADIUS_DP),
+    )
+
+    /** El icono crece con el punto (a un 125 % del radio, como el de las paradas). */
+    private fun placeIconSize(): Expression = Expression.interpolate(
+        Expression.linear(), Expression.zoom(),
+        Expression.stop(PLACE_ICON_ZOOM, 7.5f * 1.25f / ICON_DP), Expression.stop(17, PLACE_RADIUS_DP * 1.25f / ICON_DP),
+    )
 
     private fun zoomRamp(min: Float, max: Float): Expression =
         Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(11, min), Expression.stop(16, max))

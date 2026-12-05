@@ -120,6 +120,36 @@ object NavTexts {
         return context.getString(R.string.nav_bike_free_left, left.coerceAtLeast(0))
     }
 
+    /** Título y texto del aviso de la estación de salida o de llegada (notificación y aviso en el mapa). */
+    fun dockAlert(context: Context, event: NavEvent): Pair<String, String> {
+        val res = context.resources
+        return when (event) {
+            is NavEvent.Redirected -> context.getString(R.string.nav_dock_changed_title, event.station) to
+                context.getString(R.string.nav_dock_changed, event.previous, res.getQuantityString(R.plurals.nav_free_docks, event.docks, event.docks))
+            is NavEvent.LowDocks -> if (event.outOfService) {
+                context.getString(R.string.nav_dock_closed_title, event.station) to
+                    context.getString(if (event.searched) R.string.nav_dock_closed_none else R.string.nav_dock_closed_no_smart)
+            } else {
+                context.getString(R.string.nav_dock_low_title, event.station) to context.getString(
+                    if (event.searched) R.string.nav_dock_low_none else R.string.nav_dock_low_no_smart,
+                    res.getQuantityString(R.plurals.nav_free_docks, event.docks, event.docks),
+                )
+            }
+            is NavEvent.PickupChanged -> context.getString(R.string.nav_pickup_changed_title, event.station) to
+                context.getString(R.string.nav_pickup_changed, event.previous, res.getQuantityString(R.plurals.nav_bikes_left, event.bikes, event.bikes))
+            is NavEvent.LowBikes -> if (event.outOfService) {
+                context.getString(R.string.nav_dock_closed_title, event.station) to
+                    context.getString(if (event.searched) R.string.nav_pickup_none else R.string.nav_pickup_closed_no_smart)
+            } else {
+                context.getString(R.string.nav_pickup_low_title, event.station) to context.getString(
+                    if (event.searched) R.string.nav_pickup_low_none else R.string.nav_pickup_low_no_smart,
+                    res.getQuantityString(R.plurals.nav_bikes_left, event.bikes, event.bikes),
+                )
+            }
+            else -> "" to ""
+        }
+    }
+
     /** Título y texto del aviso del cronómetro (notificación y aviso en el mapa). */
     fun biziWarning(context: Context, warning: BiziFare.Warning): Pair<String, String> {
         val added = BiziFare.format(warning.addedCents)

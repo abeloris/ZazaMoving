@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Opciones de "Ubicaciones guardadas" en Favoritos. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/places_import" android:title="@string/places_action_import" />
+    <item android:id="@+id/places_export" android:title="@string/places_action_export" />
+</menu>

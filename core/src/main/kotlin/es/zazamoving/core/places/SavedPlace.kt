@@ -101,6 +101,20 @@ object PlaceEdits {
         return renamed to places.map { if (it.folder == old) it.copy(folder = clean) else it }
     }
 
+    /** Borra la carpeta y todos sus sitios. */
+    fun deleteFolderWithPlaces(folders: List<PlaceFolder>, places: List<SavedPlace>, name: String): Pair<List<PlaceFolder>, List<SavedPlace>> =
+        folders.filterNot { it.name == name } to places.filterNot { it.folder == name }
+
+    /**
+     * Deshace una importación: quita los sitios [ids] y, de [createdFolders],
+     * las carpetas que se hayan quedado vacías.
+     */
+    fun undoImport(folders: List<PlaceFolder>, places: List<SavedPlace>, ids: Set<String>, createdFolders: List<String>): Pair<List<PlaceFolder>, List<SavedPlace>> {
+        val kept = places.filterNot { it.id in ids }
+        val stillUsed = kept.map { it.folder }.toSet()
+        return folders.filterNot { it.name in createdFolders && it.name !in stillUsed } to kept
+    }
+
     /** Borra la carpeta; sus sitios no se borran, quedan sueltos. */
     fun deleteFolder(folders: List<PlaceFolder>, places: List<SavedPlace>, name: String): Pair<List<PlaceFolder>, List<SavedPlace>> =
         folders.filterNot { it.name == name } to places.map { if (it.folder == name) it.copy(folder = "") else it }

@@ -194,7 +194,7 @@ class MapFragment : Fragment() {
             }
         }
 
-        val chips = ModeChips(binding.modeChips, onMap = true) { mode, visible -> viewModel.setModeVisible(mode, visible) }
+        val chips = ModeChips(binding.modeChips) { mode, visible -> viewModel.setModeVisible(mode, visible) }
         binding.locate.setOnClickListener {
             if (journey?.navigating == true || headingMode) following = true
             followedLocation = null
@@ -1167,7 +1167,16 @@ class MapFragment : Fragment() {
             }
             is NavEvent.GetOffNext -> showHint(getString(R.string.nav_get_off_next, event.stop), R.drawable.ic_warning, LONG_HINT_MS)
             NavEvent.OffRoute -> showHint(getString(R.string.nav_off_route_hint), R.drawable.ic_warning)
-            is NavEvent.Redirected -> showHint(getString(R.string.nav_redirected, event.previous, event.station, resources.getQuantityString(R.plurals.nav_free_docks, event.docks, event.docks)), R.drawable.ic_parking)
+            is NavEvent.Redirected -> showHint(getString(R.string.nav_redirected, event.previous, event.station, resources.getQuantityString(R.plurals.nav_free_docks, event.docks, event.docks)), R.drawable.ic_parking, LONG_HINT_MS)
+            is NavEvent.PickupChanged -> NavTexts.dockAlert(requireContext(), event).let { (title, text) ->
+                showHint("$title. $text", R.drawable.ic_bike, LONG_HINT_MS)
+            }
+            is NavEvent.LowBikes -> NavTexts.dockAlert(requireContext(), event).let { (title, text) ->
+                showHint("$title. $text", R.drawable.ic_warning, LONG_HINT_MS)
+            }
+            is NavEvent.LowDocks -> NavTexts.dockAlert(requireContext(), event).let { (title, text) ->
+                showHint("$title. $text", R.drawable.ic_warning, LONG_HINT_MS)
+            }
         }
     }
 

@@ -94,10 +94,6 @@
     <string name="folder_action_rename">Renombrar carpeta</string>
     <string name="folder_action_delete">Eliminar carpeta</string>
     <string name="folder_delete_title">¿Eliminar «%1$s»?</string>
-    <plurals name="folder_delete_message">
-        <item quantity="one">Su ubicación no se borra: queda fuera de carpetas.</item>
-        <item quantity="other">Sus %d ubicaciones no se borran: quedan fuera de carpetas.</item>
-    </plurals>
     <string name="places_drag_hint">Mantén pulsado para mover. Suelta sobre una carpeta para guardarla dentro.</string>
     <string name="folder_icon_default">Por defecto</string>
     <plurals name="folder_places">
@@ -609,7 +605,7 @@
     <string name="settings_navigation">Navegación</string>
     <string name="settings_navigation_intro">Abre una ruta y pulsa «Iniciar»: te guía paso a paso.</string>
     <string name="settings_smart_bizi">Estación Bizi alternativa</string>
-    <string name="settings_smart_bizi_detail">Si tu estación de destino se llena, te lleva a otra cercana con sitio.</string>
+    <string name="settings_smart_bizi_detail">Si tu estación se queda sin bicis al ir a cogerla, o sin sitio al ir a dejarla, te lleva a otra cercana.</string>
     <string name="settings_bizi_pass">Tu abono Bizi</string>
     <string name="bizi_pass_year">Anual o mes</string>
     <string name="bizi_pass_day">Día</string>
@@ -643,4 +639,74 @@
     <string name="nav_stops_line">Próxima: %1$s · Bajada: %2$s</string>
     <string name="nav_channel">Navegación</string>
     <string name="nav_channel_detail">Lo que toca en cada momento mientras sigues una ruta.</string>
+
+    <!-- Importar ubicaciones de un fichero (GPX, KML, KMZ: CoMaps, Organic Maps…). -->
+    <string name="import_title">Importar ubicaciones</string>
+    <string name="import_action">Importar</string>
+    <string name="import_unnamed">Ubicación</string>
+    <plurals name="import_count">
+        <item quantity="one">Se guardará %d ubicación.</item>
+        <item quantity="other">Se guardarán %d ubicaciones.</item>
+    </plurals>
+    <string name="import_new_folders">Carpetas nuevas: %1$s.</string>
+    <plurals name="import_outside">
+        <item quantity="one">%d está fuera de Zaragoza y no se importa.</item>
+        <item quantity="other">%d están fuera de Zaragoza y no se importan.</item>
+    </plurals>
+    <plurals name="import_duplicates">
+        <item quantity="one">%d ya estaba guardada.</item>
+        <item quantity="other">%d ya estaban guardadas.</item>
+    </plurals>
+    <string name="import_nothing">No hay ubicaciones nuevas en Zaragoza en este fichero.</string>
+    <string name="import_unreadable">No se ha podido leer. Tiene que ser un fichero GPX, KML o KMZ.</string>
+    <string name="import_too_big">El fichero es demasiado grande.</string>
+    <plurals name="import_done">
+        <item quantity="one">%d ubicación importada</item>
+        <item quantity="other">%d ubicaciones importadas</item>
+    </plurals>
+    <string name="places_search_hint">Buscar ubicación o carpeta</string>
+    <string name="places_no_results">Ninguna ubicación coincide.</string>
+    <plurals name="places_folder_toggle">
+        <item quantity="one">%1$s, %2$d ubicación</item>
+        <item quantity="other">%1$s, %2$d ubicaciones</item>
+    </plurals>
+    <string name="places_show_all">Ver las %1$d en una lista</string>
+    <string name="places_more">Importar o exportar ubicaciones</string>
+    <string name="places_action_import">Importar (GPX, KML o KMZ)</string>
+    <string name="places_action_export">Exportar todas (KMZ)</string>
+    <string name="folder_action_export">Exportar (KMZ)</string>
+    <string name="export_file_name">ZazaMoving %1$s</string>
+    <string name="export_done">Ubicaciones exportadas</string>
+    <string name="export_failed">No se ha podido guardar el fichero</string>
+    <string name="export_nothing">No hay ubicaciones que exportar</string>
+    <string name="folder_delete_with_places">Eliminar con sus ubicaciones</string>
+    <string name="folder_delete_only">Sólo la carpeta</string>
+    <string name="favourites_search_hint">Buscar en favoritos</string>
+    <plurals name="folder_delete_choice">
+        <item quantity="one">Tiene %d ubicación. Puedes eliminarla con la carpeta o dejarla fuera de carpetas.</item>
+        <item quantity="other">Tiene %d ubicaciones. Puedes eliminarlas con la carpeta o dejarlas fuera de carpetas.</item>
+    </plurals>
+    <string name="folder_deleted">«%1$s» eliminada</string>
+    <string name="nav_dock_changed_title">Deja la bici en %1$s</string>
+    <string name="nav_dock_changed">%1$s se ha llenado. Esta tiene %2$s.</string>
+    <string name="nav_dock_low_title">%1$s se está llenando</string>
+    <string name="nav_dock_low_none">Quedan %1$s y no hay otra con sitio cerca.</string>
+    <string name="nav_dock_low_no_smart">Quedan %1$s. Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con sitio.</string>
+    <string name="nav_dock_closed_title">%1$s está fuera de servicio</string>
+    <string name="nav_dock_closed_none">No hay otra con sitio cerca.</string>
+    <string name="nav_dock_closed_no_smart">Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con sitio.</string>
+    <string name="nav_pickup_changed_title">Coge la bici en %1$s</string>
+    <string name="nav_pickup_changed">%1$s se ha quedado sin bicis. Esta tiene %2$s.</string>
+    <string name="nav_pickup_low_title">%1$s se está quedando sin bicis</string>
+    <string name="nav_pickup_low_none">Quedan %1$s y no hay otra con bicis cerca.</string>
+    <string name="nav_pickup_low_no_smart">Quedan %1$s. Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con bicis.</string>
+    <string name="nav_pickup_none">No hay otra con bicis cerca.</string>
+    <plurals name="nav_bikes_left">
+        <item quantity="one">%d bici</item>
+        <item quantity="other">%d bicis</item>
+    </plurals>
+    <string name="nav_pickup_closed_no_smart">Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con bicis.</string>
+    <string name="whats_new_title">Novedades</string>
+    <string name="whats_new_version">Versión %1$s</string>
+    <string name="whats_new_ok">Entendido</string>
 </resources>

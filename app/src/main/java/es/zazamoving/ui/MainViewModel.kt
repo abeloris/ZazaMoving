@@ -23,6 +23,11 @@ import es.zazamoving.core.navigation.NavProgress
 import es.zazamoving.core.navigation.Onboard
 import es.zazamoving.core.places.PlaceFolder
 import es.zazamoving.core.places.SavedPlace
+import es.zazamoving.core.places.ImportPlan
+import es.zazamoving.core.geo.GeoBounds
+import es.zazamoving.core.places.ImportedPlace
+import es.zazamoving.core.places.PlaceImport
+import es.zazamoving.core.places.PlaceExport
 import es.zazamoving.core.search.StopSearch
 import es.zazamoving.navigation.NavEvent
 import es.zazamoving.navigation.NavigationController
@@ -459,6 +464,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferences.addPlace(place) }
     }
 
+    /** Prepara la importación de un fichero con lo guardado ahora; se guarda con [importPlaces]. */
+    fun planImport(imported: List<ImportedPlace>, area: GeoBounds, unnamed: String): ImportPlan {
+        val stamp = System.currentTimeMillis().toString(36)
+        return PlaceImport.plan(imported, savedPlaces.value, folderNames, area, unnamed) { "$stamp-$it" }
+    }
+
+    fun importPlaces(plan: ImportPlan) = save { importPlaces(plan.places, plan.newFolders) }
+
+    /** Deshace [importPlaces]: quita esos sitios y las carpetas que creó (si se han quedado vacías). */
+    fun undoImport(plan: ImportPlan) = save { undoImport(plan.places.map { it.id }.toSet(), plan.newFolders) }
+
+    /** Las ubicaciones en KMZ (todas, o las de [folder]), para copia de seguridad o para CoMaps. */
+    fun exportPlaces(folder: String? = null): ByteArray {
+        val places = savedPlaces.value.filter { folder == null || it.folder == folder }
+        return PlaceExport.kmz(places, folderNames)
+    }
+
     /** Deshacer un borrado: vuelve con el mismo id (se añade al final). */
     fun restorePlace(place: SavedPlace) = save { addPlace(place) }
 
@@ -477,6 +499,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun renameFolder(old: String, new: String) = save { renameFolder(old, new) }
 
     fun deleteFolder(name: String) = save { deleteFolder(name) }
+
+    /**
+     * Borra la carpeta y sus sitios. Devuelve con qué deshacerlo (vuelve todo
+     * como estaba).
+     */
+    fun deleteFolderWithPlaces(name: String): () -> Unit {
+        val folders = folders.value
+        val places = savedPlaces.value
+        save { deleteFolderWithPlaces(name) }
+        return { save { restorePlaces(folders, places) } }
+    }
 
     fun orderFolders(names: List<String>) = save { orderFolders(names) }
 

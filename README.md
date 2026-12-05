@@ -7,7 +7,7 @@ rastreadores.
 - Tiempos en directo, bicis y anclajes libres.
 - Avisos de desvíos del bus e incidencias del tranvía.
 - Cómo llegar a pie, en transporte público y en Bizi.
-- Favoritos y ubicaciones guardadas.
+- Favoritos y ubicaciones guardadas, que se importan y exportan (GPX, KML o KMZ; p. ej. de CoMaps).
 
 ## Instalar
 

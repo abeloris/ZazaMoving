@@ -29,8 +29,17 @@ android {
         minSdk = 26
         targetSdk = 37
         // Súbelo en cada versión. (La 1.0.0 usó 1 y 11–14, uno por arquitectura.)
-        versionCode = 15
-        versionName = "1.0.1"
+        versionCode = 16
+        versionName = "1.0.2"
+
+        // Novedades que la app enseña una vez tras actualizar: las mismas de la
+        // release (fastlane/…/changelogs/<versionCode>.txt), sin copiarlas a mano.
+        val whatsNew = rootProject.file("fastlane/metadata/android/es-ES/changelogs/$versionCode.txt")
+            .takeIf { it.exists() }?.readText()?.trim().orEmpty()
+        buildConfigField(
+            "String", "WHATS_NEW",
+            "\"" + whatsNew.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"",
+        )
 
         // Un solo APK para móviles: las librerías nativas de MapLibre pesan
         // ~10 MB por arquitectura y x86 sólo lo usan emuladores.
@@ -66,6 +75,12 @@ android {
     }
 
     buildTypes {
+        // La de pruebas se instala al lado de la publicada, sin chocar con ella
+        // (otro identificador y otro nombre; nombre en src/debug/res).
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-pruebas"
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true

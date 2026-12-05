@@ -7,13 +7,18 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import es.zazamoving.R
 import es.zazamoving.core.places.PlaceEdits
 import es.zazamoving.core.places.PlaceFolder
+import es.zazamoving.core.places.PlaceList
+import es.zazamoving.core.places.PlaceListRow
 import es.zazamoving.core.places.SavedPlace
+import es.zazamoving.core.search.TextNormalizer
+import es.zazamoving.databinding.ItemFavouritesSearchBinding
 import es.zazamoving.databinding.ItemMessageBinding
 import es.zazamoving.databinding.ItemPlaceBinding
 import es.zazamoving.databinding.ItemPlaceEmptyFolderBinding
@@ -41,10 +46,16 @@ class ScreenTitleAdapter(private val title: String) : RecyclerView.Adapter<Scree
     }
 }
 
-/** Título de sección, con un botón opcional a la derecha ("Añadir"). */
+/**
+ * Título de sección, con un botón opcional a la derecha ("Añadir") y otro
+ * opcional sólo con icono a su lado ([secondaryIcon], descrito por [secondaryLabel]).
+ */
 class SectionHeaderAdapter(
     private val title: String,
     private val action: String? = null,
+    @androidx.annotation.DrawableRes private val secondaryIcon: Int? = null,
+    private val secondaryLabel: String? = null,
+    private val onSecondary: (View) -> Unit = {},
     private val onAction: () -> Unit = {},
 ) : RecyclerView.Adapter<SectionHeaderAdapter.Holder>() {
 
@@ -60,6 +71,48 @@ class SectionHeaderAdapter(
         holder.binding.action.isVisible = action != null
         holder.binding.action.text = action
         holder.binding.action.setOnClickListener { onAction() }
+        holder.binding.secondary.isVisible = secondaryIcon != null
+        secondaryIcon?.let { holder.binding.secondary.setIconResource(it) }
+        holder.binding.secondary.contentDescription = secondaryLabel
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(holder.binding.secondary, secondaryLabel)
+        holder.binding.secondary.setOnClickListener { onSecondary(it) }
+    }
+}
+
+/**
+ * El buscador, como primera fila de la lista (se desplaza con ella). Sólo
+ * ocupa sitio cuando [visible]; el texto se conserva aunque se oculte.
+ */
+class SearchFieldAdapter(private val onQuery: (String) -> Unit) : RecyclerView.Adapter<SearchFieldAdapter.Holder>() {
+
+    class Holder(val binding: ItemFavouritesSearchBinding) : RecyclerView.ViewHolder(binding.root)
+
+    var visible = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) notifyItemInserted(0) else notifyItemRemoved(0)
+            // Si se oculta con texto, deja de filtrar.
+            if (!value && text.isNotEmpty()) {
+                text = ""
+                onQuery("")
+            }
+        }
+
+    private var text = ""
+
+    override fun getItemCount() = if (visible) 1 else 0
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        Holder(ItemFavouritesSearchBinding.inflate(LayoutInflater.from(parent.context), parent, false)).also { holder ->
+            holder.binding.search.doAfterTextChanged {
+                text = it?.toString().orEmpty()
+                onQuery(text)
+            }
+        }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        if (holder.binding.search.text?.toString() != text) holder.binding.search.setText(text)
     }
 }
 
@@ -90,7 +143,8 @@ sealed interface PlaceRow {
     /** Clave estable de la fila: la animación de arrastre la necesita. */
     val key: String
 
-    data class Place(val place: SavedPlace) : PlaceRow {
+    /** [folder]: la carpeta, sólo en los resultados de búsqueda. */
+    data class Place(val place: SavedPlace, val folder: String = "") : PlaceRow {
         override val key get() = "p:" + place.id
     }
 
@@ -142,7 +196,21 @@ class PlacesAdapter(
 
     private var places: List<SavedPlace> = emptyList()
     private var folders: List<PlaceFolder> = emptyList()
-    private val collapsed = mutableSetOf<String>()
+    /**
+     * Carpetas que el usuario ha abierto o cerrado respecto a como salen al
+     * principio: abiertas con pocas ubicaciones, cerradas con muchas.
+     */
+    private val toggled = mutableSetOf<String>()
+
+    /** Texto buscado: con texto, sólo los sitios que coinciden, en una lista y sin arrastre. */
+    var query: String = ""
+        set(value) {
+            if (field == value) return
+            field = value
+            if (dragging == null) render()
+        }
+
+    private val searching get() = TextNormalizer.normalize(query).isNotEmpty()
     private var rows: List<PlaceRow> = emptyList()
     private var dragging: PlaceRow? = null
 
@@ -155,11 +223,18 @@ class PlacesAdapter(
 
     /** Las filas que tocan según los datos, las carpetas plegadas y si se arrastra una carpeta. */
     private fun build(): List<PlaceRow> = buildList {
+        if (searching) {
+            PlaceList.rows(places, folders.map { it.name }, emptySet(), query).forEach { row ->
+                if (row is PlaceListRow.Place) add(PlaceRow.Place(row.place, row.folder))
+            }
+            return@buildList
+        }
+        val openByDefault = places.size < PlaceList.COLLAPSE_FROM
         val allCollapsed = dragging is PlaceRow.Folder
         places.filter { it.folder.isEmpty() }.forEach { add(PlaceRow.Place(it)) }
         folders.forEach { folder ->
             val inside = places.filter { it.folder == folder.name }
-            val expanded = !allCollapsed && folder.name !in collapsed
+            val expanded = !allCollapsed && (openByDefault != (folder.name in toggled))
             add(PlaceRow.Folder(folder.name, folder.icon, inside.size, expanded))
             if (expanded) {
                 if (inside.isEmpty()) add(PlaceRow.EmptyFolder(folder.name))
@@ -168,6 +243,9 @@ class PlacesAdapter(
         }
         add(PlaceRow.NewFolder)
     }
+
+    /** Si al buscar no sale nada (para enseñar el aviso). */
+    val isEmptySearch get() = searching && rows.isEmpty()
 
     private fun render() {
         val old = rows
@@ -216,7 +294,7 @@ class PlacesAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row = rows[position]) {
-            is PlaceRow.Place -> bindPlace(holder as PlaceHolder, row.place)
+            is PlaceRow.Place -> bindPlace(holder as PlaceHolder, row.place, row.folder)
             is PlaceRow.Folder -> bindFolder(holder as FolderHolder, row)
             is PlaceRow.EmptyFolder -> Unit
             PlaceRow.NewFolder -> (holder as NewFolderHolder).binding.button.setOnClickListener { onNewFolder() }
@@ -238,15 +316,16 @@ class PlacesAdapter(
     }
 
     private fun toggle(folder: String) {
-        if (!collapsed.add(folder)) collapsed.remove(folder)
+        if (!toggled.add(folder)) toggled.remove(folder)
         render()
     }
 
-    private fun bindPlace(holder: PlaceHolder, place: SavedPlace) {
+    private fun bindPlace(holder: PlaceHolder, place: SavedPlace, folder: String) {
         with(holder.binding) {
             name.text = place.name
-            detail.text = place.address
-            detail.isVisible = place.address.isNotEmpty()
+            // Al buscar, también la carpeta en la que está.
+            detail.text = listOf(folder, place.address).filter { it.isNotEmpty() }.joinToString(" · ")
+            detail.isVisible = detail.text.isNotEmpty()
             icon.setImageResource(PlaceIcon.of(place.icon).drawable)
             root.setOnClickListener { onOpen(place) }
             more.setOnClickListener { view ->
@@ -271,7 +350,7 @@ class PlacesAdapter(
 
     /**
      * Fondo de tarjeta: esquinas redondeadas arriba en la primera fila del grupo
-     * y abajo en la última. Entre filas de un grupo, 1 dp de separación (hace de
+     * y abajo en la última. Entre filas de un grupo, 2 dp de separación (hace de
      * raya); entre grupos, 12 dp. Sólo márgenes y fondo: nada que se descoloque al arrastrar.
      */
     private fun shape(view: View, position: Int) {
@@ -285,9 +364,9 @@ class PlacesAdapter(
             val group = groupOf(position)
             val first = position == 0 || groupOf(position - 1) != group
             val last = position == rows.lastIndex || groupOf(position + 1) != group
-            view.background = view.groupedBackground(first, last, outer = 16f, inner = 0f, MR.attr.colorSurfaceContainer)
+            view.background = view.groupedBackground(first, last, outer = 20f, inner = 4f, MR.attr.colorSurfaceContainer)
             val top = when {
-                !first -> context.dp(1f).coerceAtLeast(1)
+                !first -> context.dp(2f).coerceAtLeast(1)
                 position == 0 -> 0
                 else -> context.dp(12f)
             }
@@ -303,7 +382,7 @@ class PlacesAdapter(
                 holder.bindingAdapter === this@PlacesAdapter && holder.bindingAdapterPosition in rows.indices
 
             override fun getMovementFlags(recyclerView: RecyclerView, holder: RecyclerView.ViewHolder): Int {
-                if (!mine(holder)) return 0
+                if (!mine(holder) || searching) return 0
                 val row = rows[holder.bindingAdapterPosition]
                 if (row !is PlaceRow.Place && row !is PlaceRow.Folder) return 0
                 return makeMovementFlags(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0)

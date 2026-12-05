@@ -1,0 +1,108 @@
+package es.zazamoving.ui.places
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import es.zazamoving.R
+import es.zazamoving.core.places.ImportPlan
+import es.zazamoving.core.places.PlaceFiles
+import es.zazamoving.ui.MainViewModel
+import es.zazamoving.ui.map.MapStyleLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Importa ubicaciones de un fichero GPX, KML o KMZ (lo que exportan CoMaps,
+ * Organic Maps y otras apps de mapas). Cada lista va a su carpeta. Antes de
+ * guardar nada enseña cuántas entran y cuántas se quedan fuera.
+ */
+object PlaceImporter {
+
+    /** Tipos para el selector de ficheros. Muchos gestores dan los GPX como octet-stream. */
+    val MIME_TYPES = arrayOf(
+        "application/gpx+xml",
+        "application/vnd.google-earth.kml+xml",
+        "application/vnd.google-earth.kmz",
+        "application/octet-stream",
+        "application/xml",
+        "text/xml",
+        "application/zip",
+    )
+
+    private class TooBig : Exception()
+
+    /**
+     * Lee [uri] y pregunta antes de guardar. [onDone] recibe lo importado
+     * (sólo si se importa algo), para poder deshacerlo.
+     */
+    suspend fun import(context: Context, viewModel: MainViewModel, uri: Uri, onDone: (ImportPlan) -> Unit) {
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val bytes = read(context, uri)
+                PlaceFiles.read(bytes, displayName(context, uri))
+            }
+        }
+        val imported = result.getOrNull()
+        if (imported == null) {
+            val message = if (result.exceptionOrNull() is TooBig) R.string.import_too_big else R.string.import_unreadable
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.import_title)
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        val plan = viewModel.planImport(imported, MapStyleLoader.TILES_AREA, context.getString(R.string.import_unnamed))
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.import_title)
+            .setMessage(summary(context, plan))
+        if (plan.places.isEmpty()) {
+            dialog.setPositiveButton(android.R.string.ok, null)
+        } else {
+            dialog.setPositiveButton(R.string.import_action) { _, _ ->
+                viewModel.importPlaces(plan)
+                onDone(plan)
+            }
+            dialog.setNegativeButton(R.string.cancel, null)
+        }
+        dialog.show()
+    }
+
+    private fun summary(context: Context, plan: ImportPlan): String {
+        val res = context.resources
+        return buildList {
+            if (plan.places.isEmpty()) {
+                add(context.getString(R.string.import_nothing))
+            } else {
+                add(res.getQuantityString(R.plurals.import_count, plan.places.size, plan.places.size))
+                if (plan.newFolders.isNotEmpty()) add(context.getString(R.string.import_new_folders, plan.newFolders.joinToString(", ") { "«$it»" }))
+            }
+            if (plan.outside > 0) add(res.getQuantityString(R.plurals.import_outside, plan.outside, plan.outside))
+            if (plan.duplicates > 0) add(res.getQuantityString(R.plurals.import_duplicates, plan.duplicates, plan.duplicates))
+        }.joinToString("\n\n")
+    }
+
+    private fun read(context: Context, uri: Uri): ByteArray {
+        val input = context.contentResolver.openInputStream(uri) ?: error("sin datos")
+        return input.use { stream ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = stream.read(buffer)
+                if (n < 0) break
+                if (out.size() + n > PlaceFiles.MAX_BYTES) throw TooBig()
+                out.write(buffer, 0, n)
+            }
+            out.toByteArray()
+        }
+    }
+
+    /** El nombre del fichero ("Bares.kmz"), para la carpeta si el fichero no trae lista. */
+    private fun displayName(context: Context, uri: Uri): String =
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+}

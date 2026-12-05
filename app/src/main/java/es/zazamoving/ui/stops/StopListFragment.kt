@@ -18,7 +18,7 @@ import es.zazamoving.databinding.FragmentStopsBinding
 import es.zazamoving.ui.MainViewModel
 import es.zazamoving.ui.StopItem
 import es.zazamoving.ui.StopsUiState
-import es.zazamoving.ui.common.ModeChips
+import es.zazamoving.ui.common.ModeToggles
 import es.zazamoving.ui.common.Texts
 import es.zazamoving.ui.common.showAnimated
 import es.zazamoving.ui.detail.StopSheetFragment
@@ -81,7 +81,7 @@ class StopListFragment : Fragment() {
             pulled = true
             viewModel.refresh(force = true)
         }
-        val chips = ModeChips(binding.modeChips) { mode, visible -> viewModel.setModeVisible(mode, visible) }
+        val chips = ModeToggles(binding.modeToggles) { mode, visible -> viewModel.setModeVisible(mode, visible) }
 
         // La posición, aparte y asentada; el resto del estado, sin ella (si no,
         // cada lectura del GPS volvería a preparar la lista aunque no te muevas).

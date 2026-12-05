@@ -8,6 +8,7 @@ import es.zazamoving.core.journey.JourneyStops
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.navigation.BiziFare
 import es.zazamoving.core.navigation.BiziPass
+import es.zazamoving.core.navigation.BiziPickup
 import es.zazamoving.core.navigation.BiziRedirect
 import es.zazamoving.core.navigation.Boarding
 import es.zazamoving.core.navigation.Departures
@@ -41,6 +42,18 @@ import kotlinx.coroutines.launch
 sealed interface NavEvent {
     /** La estación de llegada se quedó sin anclajes y se cambió por otra. */
     data class Redirected(val station: String, val docks: Int, val previous: String) : NavEvent
+
+    /**
+     * La estación de llegada se está quedando sin anclajes y no se cambia:
+     * no hay otra con sitio cerca ([searched]) o la alternativa está desactivada.
+     */
+    data class LowDocks(val station: String, val docks: Int, val searched: Boolean, val outOfService: Boolean = false) : NavEvent
+
+    /** Yendo a coger la bici: la estación de salida se quedó sin bicis y se cambió por otra. */
+    data class PickupChanged(val station: String, val bikes: Int, val previous: String) : NavEvent
+
+    /** Yendo a coger la bici: la estación se queda sin bicis y no se cambia (no hay otra o está desactivado). */
+    data class LowBikes(val station: String, val bikes: Int, val searched: Boolean, val outOfService: Boolean = false) : NavEvent
 
     /** "He cogido la bici": el mapa pasa a anclajes libres y empieza el cronómetro. */
     data object BikeTaken : NavEvent
@@ -100,6 +113,12 @@ class NavigationController(
 
     /** Estaciones ya descartadas por llenas en este viaje (para no volver a ellas). */
     private val fullStations = mutableSetOf<String>()
+
+    /** Estaciones de salida que se quedaron sin bicis en este viaje (no se vuelve a ellas). */
+    private val emptyStations = mutableSetOf<String>()
+
+    /** Estaciones de llegada de las que ya se avisó que no tienen sitio (un aviso por estación). */
+    private val warnedStations = mutableSetOf<String>()
     private var lastBiziRefresh = 0L
     private var lastDeparturesFetch = 0L
 
@@ -120,6 +139,8 @@ class NavigationController(
         _progress.value = null
         _departures.value = null
         fullStations.clear()
+        emptyStations.clear()
+        warnedStations.clear()
         lastWarningMinutes = -1
         getOffWarnedLeg = -1
         val ticks = flow { while (true) { emit(Unit); delay(TICK_MILLIS) } }
@@ -235,22 +256,66 @@ class NavigationController(
         updateDepartures(shown, progress, now)
         publishNotification(shown, progress, now, biziByNumber(stations), pass)
 
+        pickupCheck(shown, progress, fresh, stations, now)
+
         // Llegando en bici: si la estación se ha llenado, otra cerca del destino.
         val cycling = progress.phase == NavPhase.CYCLING
         val remaining = progress.metersToLegEnd ?: return
         if (!cycling || fresh == null || remaining > BiziRedirect.APPROACH_METERS) return
-        if (!preferences.smartBiziStations.first()) return
         if (now - lastBiziRefresh > BIZI_REFRESH_MILLIS) {
             lastBiziRefresh = now
             stops.refresh(setOf(TransportMode.BIZI), force = true)
         }
         val target = leg.to.biziNumber?.let { number -> stations.firstOrNull { it.number == number } } ?: return
         if (!BiziRedirect.needsAlternative(target)) return
+        val smart = preferences.smartBiziStations.first()
         fullStations += target.key.apiId
-        val destination = BiziRedirect.finalDestination(shown.journey, progress.legIndex)
-        val alternative = BiziRedirect.alternative(stations, fresh, destination, fullStations) ?: return
-        setJourney(shown.copy(journey = BiziRedirect.redirect(shown.journey, progress.legIndex, alternative, fresh)))
-        _events.tryEmit(NavEvent.Redirected(alternative.name, alternative.docksAvailable, target.name))
+        val alternative = if (smart) {
+            val destination = BiziRedirect.finalDestination(shown.journey, progress.legIndex)
+            BiziRedirect.alternative(stations, fresh, destination, fullStations)
+        } else {
+            null
+        }
+        // Con el móvil en el bolsillo el aviso del mapa no se ve: también va como notificación (que suena).
+        val event = if (alternative != null) {
+            setJourney(shown.copy(journey = BiziRedirect.redirect(shown.journey, progress.legIndex, alternative, fresh)))
+            NavEvent.Redirected(alternative.name, alternative.docksAvailable, target.name)
+        } else {
+            if (!warnedStations.add(target.key.apiId)) return
+            NavEvent.LowDocks(target.name, target.docksAvailable, searched = smart, outOfService = !target.inService)
+        }
+        _events.tryEmit(event)
+        NavigationService.alert(application, NavTexts.dockAlert(application, event))
+    }
+
+    /**
+     * Andando a coger la bici: si la estación de salida se queda sin bicis, otra
+     * cercana con bicis (o, si no hay o está desactivado, un aviso).
+     */
+    private suspend fun pickupCheck(shown: ShownJourney, progress: NavProgress, fresh: Coordinates?, stations: List<BiziStation>, now: Long) {
+        val walk = shown.journey.legs[progress.legIndex]
+        val bike = shown.journey.legs.getOrNull(progress.legIndex + 1)
+        if (walk.mode != LegMode.WALK || bike?.mode != LegMode.BIZI || _onboard.value != null || fresh == null) return
+        val remaining = progress.metersToLegEnd ?: return
+        if (remaining > BiziPickup.APPROACH_METERS) return
+        if (now - lastBiziRefresh > BIZI_REFRESH_MILLIS) {
+            lastBiziRefresh = now
+            stops.refresh(setOf(TransportMode.BIZI), force = true)
+        }
+        val target = walk.to.biziNumber?.let { number -> stations.firstOrNull { it.number == number } } ?: return
+        if (!BiziPickup.needsAlternative(target)) return
+        val smart = preferences.smartBiziStations.first()
+        emptyStations += target.key.apiId
+        val alternative = if (smart) BiziPickup.alternative(stations, fresh, target.position, bike.to.position, emptyStations) else null
+        val event = if (alternative != null) {
+            setJourney(shown.copy(journey = BiziPickup.redirect(shown.journey, progress.legIndex, alternative, fresh)))
+            NavEvent.PickupChanged(alternative.name, alternative.bikesAvailable, target.name)
+        } else {
+            if (!warnedStations.add("pick:" + target.key.apiId)) return
+            NavEvent.LowBikes(target.name, target.bikesAvailable, searched = smart, outOfService = !target.inService)
+        }
+        _events.tryEmit(event)
+        NavigationService.alert(application, NavTexts.dockAlert(application, event))
     }
 
     /** Con la bici cogida: avisa cinco minutos antes de que empiece a cobrar más, y al empezar. */

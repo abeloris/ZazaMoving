@@ -1,0 +1,5 @@
+Import and export your places (GPX, KML or KMZ), e.g. from and to CoMaps, in Favourites.
+Imports and folders deleted with their places can be undone.
+With many places: search and folded folders in Favourites and in the map list.
+On Bizi, if your pick-up station runs out of bikes or your drop-off one fills up, you are taken to another and notified.
+Nearby and Favourites have a clearer design: the Bizi, bus and tram buttons are easy to read in dark mode.
