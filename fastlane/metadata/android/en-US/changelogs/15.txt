@@ -1,0 +1,2 @@
+Map of Zaragoza with live Bizi, bus and tram, alerts, journey planner and favourites.
+If you had a test build, uninstall it first.

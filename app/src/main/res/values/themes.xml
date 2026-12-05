@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Los colores los pone el overlay del color elegido (theme_colors.xml) o los del fondo de pantalla. -->
+    <style name="Theme.ZazaMoving" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.ZazaMoving.BottomSheet</item>
+    </style>
+
+    <!-- Ficha de parada con esquinas grandes. -->
+    <style name="ThemeOverlay.ZazaMoving.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.ZazaMoving.BottomSheet</item>
+    </style>
+
+    <style name="Widget.ZazaMoving.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.ZazaMoving.Sheet</item>
+    </style>
+
+    <style name="ShapeAppearance.ZazaMoving.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <!-- Grupos de ajustes: bloques redondeados sobre el fondo. -->
+    <!--
+        Botones redondos del mapa (marcadores, brújula, mi ubicación): todos
+        iguales, de 48 dp, con el fondo neutro de las píldoras (blanco en claro,
+        gris oscuro en oscuro), sombra suave y sin "saltar" al pulsar, como los
+        controles de Google Maps u Organic Maps.
+    -->
+    <style name="Widget.ZazaMoving.MapButton" parent="Widget.Material3.FloatingActionButton.Surface">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="fabCustomSize">48dp</item>
+        <item name="maxImageSize">24dp</item>
+        <item name="backgroundTint">@color/map_control</item>
+        <item name="tint">?attr/colorOnSurfaceVariant</item>
+        <item name="elevation">6dp</item>
+        <item name="pressedTranslationZ">0dp</item>
+        <item name="hoveredFocusedTranslationZ">0dp</item>
+        <item name="borderWidth">0dp</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ZazaMoving.Circle</item>
+    </style>
+
+    <style name="ShapeAppearance.ZazaMoving.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Widget.ZazaMoving.SettingsGroup" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="android:layout_marginHorizontal">16dp</item>
+    </style>
+
+    <!-- Título grande de cada pantalla (Cerca, Favoritos, Ajustes, Cómo llegar). -->
+    <style name="Widget.ZazaMoving.ScreenTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:paddingTop">32dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceDisplaySmall</item>
+    </style>
+
+    <!--
+        Campo de búsqueda redondeado y sin borde. Parte de OutlinedBox y no de
+        FilledBox porque ésta reserva arriba sitio para la etiqueta y descentra el texto.
+    -->
+    <style name="Widget.ZazaMoving.SearchField" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxCornerRadiusTopStart">28dp</item>
+        <item name="boxCornerRadiusTopEnd">28dp</item>
+        <item name="boxCornerRadiusBottomStart">28dp</item>
+        <item name="boxCornerRadiusBottomEnd">28dp</item>
+        <item name="hintEnabled">false</item>
+        <item name="startIconDrawable">@drawable/ic_search</item>
+        <item name="endIconMode">clear_text</item>
+    </style>
+
+    <style name="Widget.ZazaMoving.SettingsHeader" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">32dp</item>
+        <item name="android:paddingTop">24dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <!-- Encabezado de sección en las listas: como el de ajustes, alineado con las filas. -->
+    <style name="Widget.ZazaMoving.ListHeader" parent="Widget.ZazaMoving.SettingsHeader">
+        <item name="android:paddingHorizontal">16dp</item>
+    </style>
+
+    <style name="Widget.ZazaMoving.Badge" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:background">@drawable/bg_circle</item>
+        <item name="tint">@android:color/white</item>
+    </style>
+</resources>

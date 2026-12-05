@@ -1,0 +1,420 @@
+package es.zazamoving.ui
+
+import android.Manifest
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.view.WindowManager
+import android.content.Intent
+import android.os.Bundle
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
+import android.os.Build
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.commit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import es.zazamoving.R
+import es.zazamoving.appContainer
+import es.zazamoving.applyChosenColor
+import es.zazamoving.core.alerts.Alerts
+import es.zazamoving.core.places.SavedPlace
+import es.zazamoving.core.transport.Freshness
+import es.zazamoving.databinding.ActivityMainBinding
+import es.zazamoving.ui.alerts.AlertsFragment
+import es.zazamoving.ui.favourites.FavouritesFragment
+import es.zazamoving.ui.journey.JourneyFragment
+import es.zazamoving.ui.map.MapFragment
+import es.zazamoving.ui.places.PlacePoint
+import es.zazamoving.ui.places.PlaceSearchFragment
+import es.zazamoving.ui.settings.SettingsFragment
+import es.zazamoving.ui.stops.StopListFragment
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+/**
+ * Una sola actividad con cinco pestañas (mapa, cerca/buscar, favoritos, avisos, ajustes). Los
+ * fragmentos se crean una vez y se muestran/ocultan, así el mapa no se
+ * recarga al cambiar de pestaña.
+ */
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private val viewModel: MainViewModel by viewModels()
+
+    private val locationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        if (granted.values.any { it }) viewModel.startLocation()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        applyChosenColor()
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.updatePadding(left = bars.left, top = bars.top, right = bars.right)
+            binding.bottomNavigation.updatePadding(bottom = bars.bottom)
+            systemBottomInset = bars.bottom
+            applyTabsHidden(tabsHidden)
+            // Las pantallas superpuestas tapan la barra de pestañas: su hueco es el teclado o la barra del sistema.
+            binding.overlayHost.updatePadding(bottom = maxOf(bars.bottom, ime.bottom))
+            insets
+        }
+
+        if (savedInstanceState == null) {
+            supportFragmentManager.commit {
+                add(R.id.fragment_host, MapFragment(), TAG_MAP)
+                add(R.id.fragment_host, StopListFragment(), TAG_LIST)
+                add(R.id.fragment_host, FavouritesFragment(), TAG_FAVOURITES)
+                add(R.id.fragment_host, AlertsFragment(), TAG_ALERTS)
+                add(R.id.fragment_host, SettingsFragment(), TAG_SETTINGS)
+            }
+            supportFragmentManager.executePendingTransactions()
+            showTab(R.id.nav_map)
+        }
+        openStopFrom(intent)
+        if (savedInstanceState == null) openSharedFrom(intent)
+
+        binding.bottomNavigation.setOnItemSelectedListener { item ->
+            // Sobre la pantalla de bloqueo, el resto de la app no se abre.
+            if (_lockScreen.value && item.itemId != R.id.nav_map) return@setOnItemSelectedListener false
+            showTab(item.itemId)
+            true
+        }
+
+        // Refresco periódico mientras la app está en pantalla. Los avisos van
+        // por su cuenta: cada fuente sólo se pide cuando le toca.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                if (appContainer.deviceLocation.hasPermission()) viewModel.startLocation()
+                while (true) {
+                    viewModel.refresh()
+                    appContainer.alertsRepository.refreshInBackground()
+                    delay(Freshness.LIVE_MILLIS)
+                }
+            }
+        }
+
+        // Minutos del tranvía en el mapa y las listas: una lectura de todas las paradas cada 30 s
+        // (el tranvía los recalcula cada minuto; así nunca llevan más de medio minuto de retraso).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    appContainer.arrivalsRepository.refreshTramBoard()
+                    delay(TRAM_BOARD_MILLIS)
+                }
+            }
+        }
+
+        // Navegando, la app se puede ver sobre la pantalla de bloqueo (sólo la ruta, ver [lockScreen]).
+        lifecycleScope.launch {
+            viewModel.shownJourney.collect { journey ->
+                setShownOverLockScreen(journey?.navigating == true)
+                updateLockScreen()
+            }
+        }
+
+        // Navegando, la barra de pestañas se oculta (si así está en ajustes): más mapa a la vista.
+        // En la pantalla de bloqueo, siempre: sólo se ve la ruta.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(viewModel.shownJourney, viewModel.navHideTabs, lockScreen) { journey, hide, locked -> locked || hide && journey?.navigating == true }
+                    .collect { hidden ->
+                        if (hidden != tabsHidden) TransitionManager.beginDelayedTransition(binding.tabsRoot, AutoTransition().setDuration(200))
+                        applyTabsHidden(hidden)
+                    }
+            }
+        }
+
+        // Marca de avisos nuevos en la pestaña; con la pestaña abierta, se dan por vistos.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(appContainer.alertsRepository.state, appContainer.preferences.seenAlerts, currentTab) { alerts, seen, tab ->
+                    val now = System.currentTimeMillis()
+                    val notify = Alerts.worthNotifying(Alerts.active(alerts.snapshot, now), now).map { it.id }.toSet()
+                    Triple(notify, seen, tab)
+                }.collect { (notify, seen, tab) ->
+                    if (tab == R.id.nav_alerts) {
+                        if (notify != seen && notify.isNotEmpty()) appContainer.preferences.setSeenAlerts(notify)
+                        binding.bottomNavigation.removeBadge(R.id.nav_alerts)
+                    } else {
+                        val unseen = (notify - seen).size
+                        if (unseen == 0) {
+                            binding.bottomNavigation.removeBadge(R.id.nav_alerts)
+                        } else {
+                            binding.bottomNavigation.getOrCreateBadge(R.id.nav_alerts).apply {
+                                number = unseen
+                                setContentDescriptionQuantityStringsResource(R.plurals.alerts_new_badge)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (savedInstanceState == null && !appContainer.deviceLocation.hasPermission()) {
+            requestLocation()
+        }
+    }
+
+    // --- Pantalla de bloqueo ---
+
+    private val _lockScreen = MutableStateFlow(false)
+
+    /**
+     * La app se está viendo sobre la pantalla de bloqueo (navegando, sin
+     * desbloquear). Entonces sólo se enseña la ruta: ni pestañas, ni buscador,
+     * ni sitios guardados; terminar la ruta o tocar otra cosa pide desbloquear.
+     */
+    val lockScreen: StateFlow<Boolean> = _lockScreen.asStateFlow()
+
+    private fun setShownOverLockScreen(show: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(show)
+        } else {
+            @Suppress("DEPRECATION")
+            if (show) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        }
+    }
+
+    private fun updateLockScreen() {
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked && viewModel.shownJourney.value?.navigating == true
+        if (locked == _lockScreen.value) return
+        _lockScreen.value = locked
+        if (locked) {
+            // Lo que estuviera abierto (buscador, planificador, otra pestaña) se cierra: sólo la ruta.
+            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            if (binding.bottomNavigation.selectedItemId != R.id.nav_map) binding.bottomNavigation.selectedItemId = R.id.nav_map
+        }
+    }
+
+    /** Pide desbloquear el móvil y, si se hace, sigue con [action]. */
+    fun requestUnlock(action: () -> Unit) {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isKeyguardLocked) {
+            updateLockScreen()
+            action()
+            return
+        }
+        keyguard.requestDismissKeyguard(
+            this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() {
+                    updateLockScreen()
+                    action()
+                }
+            },
+        )
+    }
+
+    /** Encender la pantalla o desbloquear cambia lo que se puede enseñar. */
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = updateLockScreen()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateLockScreen()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) updateLockScreen()
+    }
+
+    private var tabsHidden = false
+    private var systemBottomInset = 0
+
+    /** Sin la barra de pestañas, el hueco de la barra del sistema lo pone el contenido. */
+    private fun applyTabsHidden(hidden: Boolean) {
+        tabsHidden = hidden
+        binding.bottomNavigation.isVisible = !hidden
+        binding.fragmentHost.updatePadding(bottom = if (hidden) systemBottomInset else 0)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        currentTab.value = binding.bottomNavigation.selectedItemId
+    }
+
+    override fun onStop() {
+        unregisterReceiver(screenReceiver)
+        super.onStop()
+        // Navegando, la posición sigue (para la notificación y la estación Bizi alternativa).
+        if (!viewModel.keepsLocationInBackground) viewModel.stopLocation()
+    }
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    /** Para la notificación de navegación (Android 13+ la pide aparte). */
+    fun requestNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    fun requestLocation() {
+        if (appContainer.deviceLocation.hasPermission()) {
+            viewModel.startLocation()
+        } else {
+            locationPermission.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openStopFrom(intent)
+        openSharedFrom(intent)
+    }
+
+    /** Desde el widget: abre el mapa en la parada (una vez; al recrear la actividad no se repite). */
+    private fun openStopFrom(intent: Intent) {
+        val key = intent.getStringExtra(EXTRA_STOP) ?: return
+        intent.removeExtra(EXTRA_STOP)
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        showOnMap(key)
+    }
+
+    /**
+     * Una ubicación compartida desde otra app (un enlace de mapas, `geo:`,
+     * coordenadas o una dirección): se marca en el mapa como un sitio buscado.
+     */
+    private fun openSharedFrom(intent: Intent) {
+        val text = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getStringExtra(Intent.EXTRA_TEXT))
+                .joinToString("\n").ifBlank { null }
+            Intent.ACTION_VIEW -> intent.dataString
+            else -> null
+        } ?: return
+        // Una sola vez: al girar la pantalla no se vuelve a abrir.
+        intent.action = null
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        binding.bottomNavigation.selectedItemId = R.id.nav_map
+        Toast.makeText(this, R.string.shared_opening, Toast.LENGTH_SHORT).show()
+        viewModel.openShared(text, getString(R.string.shared_place)) { found ->
+            if (!found) Toast.makeText(this, R.string.shared_not_found, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Para que la lista o favoritos puedan llevar al mapa centrado en una parada. */
+    fun showOnMap(stopKey: String) {
+        binding.bottomNavigation.selectedItemId = R.id.nav_map
+        (supportFragmentManager.findFragmentByTag(TAG_MAP) as? MapFragment)?.focusStop(stopKey)
+    }
+
+    /** Abre el buscador de sitios; el resultado llega por setFragmentResult con [requestKey]. */
+    fun openPlaceSearch(requestKey: String, hint: String, allowMyLocation: Boolean) {
+        supportFragmentManager.commit {
+            setReorderingAllowed(true)
+            setCustomAnimations(R.anim.overlay_enter, 0, 0, R.anim.overlay_exit)
+            add(R.id.overlay_host, PlaceSearchFragment.newInstance(requestKey, hint, allowMyLocation))
+            addToBackStack(null)
+        }
+    }
+
+    /** Abre el planificador. Sin [from], sale de "mi ubicación". */
+    fun openJourney(from: PlacePoint? = null, to: PlacePoint?) {
+        supportFragmentManager.commit {
+            setReorderingAllowed(true)
+            setCustomAnimations(R.anim.overlay_enter, 0, 0, R.anim.overlay_exit)
+            add(R.id.overlay_host, JourneyFragment.newInstance(from, to))
+            addToBackStack(null)
+        }
+    }
+
+    /** Cierra buscador y planificador y deja el mapa delante (donde se dibuja la ruta elegida). */
+    fun showMapOverlaysClosed() {
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        binding.bottomNavigation.selectedItemId = R.id.nav_map
+    }
+
+    /** Desde la ficha de una parada: abre la pestaña de avisos. */
+    fun showAlerts() {
+        binding.bottomNavigation.selectedItemId = R.id.nav_alerts
+    }
+
+    /** Desde la ficha de un poste: el recorrido de una línea, dibujado en el mapa. */
+    fun showLine(line: String) {
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        binding.bottomNavigation.selectedItemId = R.id.nav_map
+        viewModel.showLine(line)
+    }
+
+    /** Desde ajustes: abre el mapa encuadrado en una ubicación guardada. */
+    fun showPlaceOnMap(place: SavedPlace) {
+        binding.bottomNavigation.selectedItemId = R.id.nav_map
+        (supportFragmentManager.findFragmentByTag(TAG_MAP) as? MapFragment)?.focusPlace(place)
+    }
+
+    /** Pestaña a la vista, para saber si los avisos se están viendo. */
+    private val currentTab = MutableStateFlow(R.id.nav_map)
+
+    private fun showTab(itemId: Int) {
+        currentTab.value = itemId
+        val target = when (itemId) {
+            R.id.nav_list -> TAG_LIST
+            R.id.nav_favourites -> TAG_FAVOURITES
+            R.id.nav_alerts -> TAG_ALERTS
+            R.id.nav_settings -> TAG_SETTINGS
+            else -> TAG_MAP
+        }
+        supportFragmentManager.commit {
+            // Fundido corto entre pestañas.
+            setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
+            listOf(TAG_MAP, TAG_LIST, TAG_FAVOURITES, TAG_ALERTS, TAG_SETTINGS).forEach { tag ->
+                val fragment: Fragment = supportFragmentManager.findFragmentByTag(tag) ?: return@forEach
+                if (tag == target) show(fragment) else hide(fragment)
+            }
+        }
+    }
+
+    companion object {
+        /** Parada que abrir (StopKey codificada), desde el widget. */
+        const val EXTRA_STOP = "es.zazamoving.STOP"
+
+        private const val TAG_MAP = "map"
+        private const val TAG_LIST = "list"
+        private const val TAG_FAVOURITES = "favourites"
+        private const val TAG_ALERTS = "alerts"
+        private const val TRAM_BOARD_MILLIS = 30_000L
+        private const val TAG_SETTINGS = "settings"
+    }
+}

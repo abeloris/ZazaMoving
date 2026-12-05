@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filtro del mapa: píldora con sombra, del mismo blanco que los botones redondos. -->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Chip.Filter"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:checkable="true"
+    android:elevation="4dp"
+    android:textColor="?attr/colorOnSurface"
+    app:checkedIconVisible="false"
+    app:chipBackgroundColor="@color/map_chip_background"
+    app:chipCornerRadius="20dp"
+    app:chipIconVisible="true"
+    app:chipMinHeight="40dp"
+    app:chipStrokeWidth="0dp"
+    app:ensureMinTouchTargetSize="false" />

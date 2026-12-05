@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores del widget (los widgets no ven el tema de la app). De Android 12 en adelante, los del sistema (values-v31). -->
+<resources>
+    <color name="widget_surface">#FFF7F2F1</color>
+    <color name="widget_text">#FF201A19</color>
+    <color name="widget_text_muted">#FF5F5655</color>
+</resources>

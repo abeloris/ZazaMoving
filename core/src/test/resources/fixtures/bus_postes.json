@@ -1,0 +1,49 @@
+{
+    "totalCount": 1271,
+    "start": 100,
+    "rows": 3,
+    "result": [
+        {
+            "id": "tuzsa-544",
+            "title": "(544) Av. Juan Pablo Ii / Centro Comercial Líneas: N4, 53",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.9104123416224231,
+                    41.64099033144462
+                ]
+            },
+            "link": "https://zaragoza-pasobus.avanzagrupo.com/frm_esquemaparadatime.php?poste=544",
+            "icon": "//www.zaragoza.es/contenidos/iconos/bus.png",
+            "gtfsId": "17215"
+        },
+        {
+            "id": "tuzsa-543",
+            "title": "(543) Av. Juan Pablo Ii N.º 60 Líneas: 35, N4, 53, 42",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.9081031609815535,
+                    41.63775864127026
+                ]
+            },
+            "link": "https://zaragoza-pasobus.avanzagrupo.com/frm_esquemaparadatime.php?poste=543",
+            "icon": "//www.zaragoza.es/contenidos/iconos/bus.png",
+            "gtfsId": "17214"
+        },
+        {
+            "id": "tuzsa-542",
+            "title": "(542) Juan Pablo Bonet N.º 23 Líneas: 24, Ci4",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.8887166212084207,
+                    41.64049665489905
+                ]
+            },
+            "link": "https://zaragoza-pasobus.avanzagrupo.com/frm_esquemaparadatime.php?poste=542",
+            "icon": "//www.zaragoza.es/contenidos/iconos/bus.png",
+            "gtfsId": "17213"
+        }
+    ]
+}

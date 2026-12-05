@@ -1,0 +1,73 @@
+{
+    "totalCount": 276,
+    "start": 0,
+    "rows": 3,
+    "result": [
+        {
+            "id": "279",
+            "about": "http://www.zaragoza.es/ciudad/viapublica/movilidad/bici/detalle_Bizi?oid=279",
+            "title": "193- Pza. La Ermita",
+            "estado": "IN_SERVICE",
+            "estadoEstacion": "http://vocab.linkeddata.es/datosabiertos/kos/transporte/bicicleta-publica/tipo-estado-estacion/no-operativa",
+            "address": "193- Pza. La Ermita",
+            "tipoEquipamiento": "http://vocab.linkeddata.es/datosabiertos/kos/urbanismo-infraestructuras/equipamiento/tipo-equipamiento/estacion-de-bicicletas",
+            "bicisDisponibles": 0,
+            "anclajesDisponibles": 19,
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.911215893796391,
+                    41.63149540266168
+                ]
+            },
+            "lastUpdated": "2026-11-28T19:08:08",
+            "description": "<ul><li>Estado: Operativa</li><li>Bicis disponibles: 0</li><li>Anclajes disponibles: 19</li></ul><p>Actualizado: 19:08</p>",
+            "descripcion": "Datos de la estación bizi 193- Pza. La Ermita",
+            "icon": "//www.zaragoza.es/contenidos/iconos/bizi/sinbicis.png"
+        },
+        {
+            "id": "278",
+            "about": "http://www.zaragoza.es/ciudad/viapublica/movilidad/bici/detalle_Bizi?oid=278",
+            "title": "270- Delicias Autobuses",
+            "estado": "IN_SERVICE",
+            "estadoEstacion": "http://vocab.linkeddata.es/datosabiertos/kos/transporte/bicicleta-publica/tipo-estado-estacion/no-operativa",
+            "address": "270- Delicias Autobuses",
+            "tipoEquipamiento": "http://vocab.linkeddata.es/datosabiertos/kos/urbanismo-infraestructuras/equipamiento/tipo-equipamiento/estacion-de-bicicletas",
+            "bicisDisponibles": 10,
+            "anclajesDisponibles": 9,
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.9107841716732368,
+                    41.65951733457972
+                ]
+            },
+            "lastUpdated": "2026-11-28T19:08:08",
+            "description": "<ul><li>Estado: Operativa</li><li>Bicis disponibles: 10</li><li>Anclajes disponibles: 9</li></ul><p>Actualizado: 19:08</p>",
+            "descripcion": "Datos de la estación bizi 270- Delicias Autobuses",
+            "icon": "//www.zaragoza.es/contenidos/iconos/bizi/conbicis.png"
+        },
+        {
+            "id": "277",
+            "about": "http://www.zaragoza.es/ciudad/viapublica/movilidad/bici/detalle_Bizi?oid=277",
+            "title": "150- Mrio. Siresa: Dr. Iranzo",
+            "estado": "IN_SERVICE",
+            "estadoEstacion": "http://vocab.linkeddata.es/datosabiertos/kos/transporte/bicicleta-publica/tipo-estado-estacion/no-operativa",
+            "address": "150- Mrio. Siresa: Dr. Iranzo",
+            "tipoEquipamiento": "http://vocab.linkeddata.es/datosabiertos/kos/urbanismo-infraestructuras/equipamiento/tipo-equipamiento/estacion-de-bicicletas",
+            "bicisDisponibles": 2,
+            "anclajesDisponibles": 17,
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.8640994330671391,
+                    41.64758556666017
+                ]
+            },
+            "lastUpdated": "2026-11-28T19:08:08",
+            "description": "<ul><li>Estado: Operativa</li><li>Bicis disponibles: 2</li><li>Anclajes disponibles: 17</li></ul><p>Actualizado: 19:08</p>",
+            "descripcion": "Datos de la estación bizi 150- Mrio. Siresa: Dr. Iranzo",
+            "icon": "//www.zaragoza.es/contenidos/iconos/bizi/conbicis.png"
+        }
+    ]
+}

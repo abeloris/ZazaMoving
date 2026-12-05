@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#C8102E</color>
+    <!--
+        Colores de las empresas (Bizi Zaragoza #54A097, Avanza #DB291C, tranvía
+        #00CC00), ajustados para que encima se lea siempre el blanco (contraste
+        de 3:1 o más): aquí, algo más oscuros para el tema claro; en
+        values-night, algo más luminosos para el mapa oscuro. Las Bizi se
+        distinguen por lo vivo del color: el de la marca si hay bastantes
+        bicis, más apagado si quedan pocas, gris verdoso si ninguna.
+    -->
+    <color name="mode_bizi">#46867E</color>
+    <color name="mode_bus">#DB291C</color>
+    <color name="mode_tram">#009900</color>
+    <color name="leg_walk">#757575</color>
+
+    <color name="availability_good">#46867E</color>
+    <color name="availability_low">#5C7A77</color>
+    <color name="availability_none">#6E7776</color>
+    <color name="availability_off">#858585</color>
+    <color name="ic_launcher_background">#C8102E</color>
+    <!-- Fondo del icono para cada color del tema (ver LauncherIcon). -->
+    <color name="ic_launcher_background_green">#0F6E56</color>
+    <color name="ic_launcher_background_blue">#1565C0</color>
+    <color name="ic_launcher_background_purple">#6A1B9A</color>
+    <color name="ic_launcher_background_orange">#E65100</color>
+    <color name="ic_launcher_background_teal">#00838F</color>
+    <color name="ic_launcher_background_pink">#AD1457</color>
+
+    <!-- Colores fijos del mapa (agua y parques), de Roue Libre (GPLv3). El resto sale del tema: ver MapStyleLoader. -->
+    <color name="map_water">#B3CFD3</color>
+    <color name="map_greenery">#CFE0C9</color>
+    <color name="map_wood">#B6D0AE</color>
+    <color name="map_water_label">#3D6570</color>
+    <color name="map_greenery_label">#3D5B3B</color>
+
+    <!-- Diagnóstico de conexión: estado de cada servicio. -->
+    <color name="health_ok">#2E7D32</color>
+    <color name="health_degraded">#B26A00</color>
+    <color name="health_failing">#C62828</color>
+    <color name="health_unused">#858585</color>
+</resources>

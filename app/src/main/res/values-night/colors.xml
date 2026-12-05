@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Colores fijos del mapa (agua y parques), de Roue Libre (GPLv3). El resto sale del tema: ver MapStyleLoader. -->
+    <color name="map_water">#17303A</color>
+    <color name="map_greenery">#17241A</color>
+    <color name="map_wood">#1D2E1E</color>
+    <color name="map_water_label">#79A9B4</color>
+    <color name="map_greenery_label">#86AE80</color>
+    <!-- Colores de los modos para el tema oscuro (ver values/colors.xml). -->
+    <color name="mode_bizi">#54A097</color>
+    <color name="mode_tram">#00A800</color>
+    <color name="availability_good">#54A097</color>
+    <color name="availability_low">#60807C</color>
+    <color name="availability_none">#717A79</color>
+    <color name="availability_off">#8C8C8C</color>
+</resources>

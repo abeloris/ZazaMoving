@@ -1,0 +1,123 @@
+{
+ "last_updated": 1796432255,
+ "ttl": 0,
+ "data": {
+  "stations": [
+   {
+    "station_id": "2",
+    "num_bikes_available": 2,
+    "num_bikes_disabled": 0,
+    "is_charging_station": true,
+    "status": "IN_SERVICE",
+    "traffic": null,
+    "num_docks_available": 17,
+    "num_docks_disabled": 0,
+    "last_reported": 1796432239,
+    "is_installed": true,
+    "is_renting": true,
+    "is_returning": true,
+    "vehicle_docks_available": [
+     {
+      "vehicle_type_ids": [
+       "ICONIC",
+       "EFIT",
+       "BOOST"
+      ],
+      "count": 17
+     }
+    ],
+    "vehicle_types_available": [
+     {
+      "vehicle_type_id": "BOOST",
+      "count": 0
+     },
+     {
+      "vehicle_type_id": "ICONIC",
+      "count": 0
+     },
+     {
+      "vehicle_type_id": "EFIT",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "station_id": "34",
+    "num_bikes_available": 9,
+    "num_bikes_disabled": 0,
+    "is_charging_station": true,
+    "status": "IN_SERVICE",
+    "traffic": null,
+    "num_docks_available": 14,
+    "num_docks_disabled": 0,
+    "last_reported": 1796432231,
+    "is_installed": true,
+    "is_renting": true,
+    "is_returning": false,
+    "vehicle_docks_available": [
+     {
+      "vehicle_type_ids": [
+       "ICONIC",
+       "EFIT",
+       "BOOST"
+      ],
+      "count": 14
+     }
+    ],
+    "vehicle_types_available": [
+     {
+      "vehicle_type_id": "BOOST",
+      "count": 0
+     },
+     {
+      "vehicle_type_id": "ICONIC",
+      "count": 0
+     },
+     {
+      "vehicle_type_id": "EFIT",
+      "count": 9
+     }
+    ]
+   },
+   {
+    "station_id": "279",
+    "num_bikes_available": 8,
+    "num_bikes_disabled": 0,
+    "is_charging_station": true,
+    "status": "IN_SERVICE",
+    "traffic": null,
+    "num_docks_available": 11,
+    "num_docks_disabled": 0,
+    "last_reported": 1796432195,
+    "is_installed": true,
+    "is_renting": true,
+    "is_returning": true,
+    "vehicle_docks_available": [
+     {
+      "vehicle_type_ids": [
+       "ICONIC",
+       "EFIT",
+       "BOOST"
+      ],
+      "count": 11
+     }
+    ],
+    "vehicle_types_available": [
+     {
+      "vehicle_type_id": "BOOST",
+      "count": 0
+     },
+     {
+      "vehicle_type_id": "ICONIC",
+      "count": 0
+     },
+     {
+      "vehicle_type_id": "EFIT",
+      "count": 8
+     }
+    ]
+   }
+  ]
+ },
+ "version": "2.3"
+}

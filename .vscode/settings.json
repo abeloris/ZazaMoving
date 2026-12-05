@@ -1,0 +1,5 @@
+{
+  "files.exclude": { "**/build": true, "**/.gradle": true, "**/.kotlin": true },
+  "kotlin.compiler.jvm.target": "11",
+  "java.import.gradle.enabled": false
+}

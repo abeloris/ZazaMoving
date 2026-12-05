@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/palettes.py (python3 tools/palettes.py app/src/main/res/values/theme_colors.xml app/src/main/res/values-night/theme_colors.xml): no editar a mano. -->
+<resources>
+    <style name="ThemeOverlay.ZazaMoving.Color.Red" parent="">
+        <item name="colorPrimary">#FEB4AD</item>
+        <item name="colorOnPrimary">#680112</item>
+        <item name="colorPrimaryContainer">#92001D</item>
+        <item name="colorOnPrimaryContainer">#FEDAD7</item>
+        <item name="colorPrimaryInverse">#BF0129</item>
+        <item name="colorSecondary">#E6BDB9</item>
+        <item name="colorOnSecondary">#472826</item>
+        <item name="colorSecondaryContainer">#5F3E3B</item>
+        <item name="colorOnSecondaryContainer">#FEDAD7</item>
+        <item name="colorTertiary">#D9C49A</item>
+        <item name="colorOnTertiary">#3B2F0B</item>
+        <item name="colorTertiaryContainer">#534521</item>
+        <item name="colorOnTertiaryContainer">#F5E0B5</item>
+        <item name="android:colorBackground">#1A1110</item>
+        <item name="colorOnBackground">#EBE0DF</item>
+        <item name="colorSurface">#1A1110</item>
+        <item name="colorOnSurface">#EBE0DF</item>
+        <item name="colorSurfaceDim">#1A1110</item>
+        <item name="colorSurfaceBright">#403736</item>
+        <item name="colorSurfaceContainerLowest">#160C0A</item>
+        <item name="colorSurfaceContainerLow">#211A19</item>
+        <item name="colorSurfaceContainer">#251E1D</item>
+        <item name="colorSurfaceContainerHigh">#302827</item>
+        <item name="colorSurfaceContainerHighest">#3B3332</item>
+        <item name="colorSurfaceInverse">#EBE0DF</item>
+        <item name="colorOnSurfaceInverse">#372E2E</item>
+        <item name="colorSurfaceVariant">#544341</item>
+        <item name="colorOnSurfaceVariant">#D7C2C0</item>
+        <item name="colorOutline">#A08C8A</item>
+        <item name="colorOutlineVariant">#544341</item>
+    </style>
+
+    <style name="ThemeOverlay.ZazaMoving.Color.Green" parent="">
+        <item name="colorPrimary">#51DDB4</item>
+        <item name="colorOnPrimary">#00382A</item>
+        <item name="colorPrimaryContainer">#01513E</item>
+        <item name="colorOnPrimaryContainer">#71FAD0</item>
+        <item name="colorPrimaryInverse">#016B53</item>
+        <item name="colorSecondary">#A8CFC0</item>
+        <item name="colorOnSecondary">#14362C</item>
+        <item name="colorSecondaryContainer">#2B4D42</item>
+        <item name="colorOnSecondaryContainer">#C3EBDC</item>
+        <item name="colorTertiary">#8CD0E7</item>
+        <item name="colorOnTertiary">#003542</item>
+        <item name="colorTertiaryContainer">#024E5F</item>
+        <item name="colorOnTertiaryContainer">#B4EBFF</item>
+        <item name="android:colorBackground">#0C1512</item>
+        <item name="colorOnBackground">#DBE5E1</item>
+        <item name="colorSurface">#0C1512</item>
+        <item name="colorOnSurface">#DBE5E1</item>
+        <item name="colorSurfaceDim">#0C1512</item>
+        <item name="colorSurfaceBright">#333B38</item>
+        <item name="colorSurfaceContainerLowest">#05100C</item>
+        <item name="colorSurfaceContainerLow">#161D1A</item>
+        <item name="colorSurfaceContainer">#1A211E</item>
+        <item name="colorSurfaceContainerHigh">#242C29</item>
+        <item name="colorSurfaceContainerHighest">#2F3633</item>
+        <item name="colorSurfaceInverse">#DBE5E1</item>
+        <item name="colorOnSurfaceInverse">#2A322F</item>
+        <item name="colorSurfaceVariant">#3A4A44</item>
+        <item name="colorOnSurfaceVariant">#B8CBC3</item>
+        <item name="colorOutline">#83958E</item>
+        <item name="colorOutlineVariant">#3A4A44</item>
+    </style>
+
+    <style name="ThemeOverlay.ZazaMoving.Color.Blue" parent="">
+        <item name="colorPrimary">#B3C5FE</item>
+        <item name="colorOnPrimary">#003062</item>
+        <item name="colorPrimaryContainer">#02468A</item>
+        <item name="colorOnPrimaryContainer">#DAE2FF</item>
+        <item name="colorPrimaryInverse">#055DB5</item>
+        <item name="colorSecondary">#BEC6E3</item>
+        <item name="colorOnSecondary">#273047</item>
+        <item name="colorSecondaryContainer">#3E465F</item>
+        <item name="colorOnSecondaryContainer">#DBE2FE</item>
+        <item name="colorTertiary">#EBB8D4</item>
+        <item name="colorOnTertiary">#4B223B</item>
+        <item name="colorTertiaryContainer">#643952</item>
+        <item name="colorOnTertiaryContainer">#FED8ED</item>
+        <item name="android:colorBackground">#121319</item>
+        <item name="colorOnBackground">#E1E2EA</item>
+        <item name="colorSurface">#121319</item>
+        <item name="colorOnSurface">#E1E2EA</item>
+        <item name="colorSurfaceDim">#121319</item>
+        <item name="colorSurfaceBright">#38393F</item>
+        <item name="colorSurfaceContainerLowest">#0C0E15</item>
+        <item name="colorSurfaceContainerLow">#1A1B21</item>
+        <item name="colorSurfaceContainer">#1E1F25</item>
+        <item name="colorSurfaceContainerHigh">#282A2F</item>
+        <item name="colorSurfaceContainerHighest">#33343A</item>
+        <item name="colorSurfaceInverse">#E1E2EA</item>
+        <item name="colorOnSurfaceInverse">#2F3036</item>
+        <item name="colorSurfaceVariant">#434653</item>
+        <item name="colorOnSurfaceVariant">#C3C6D5</item>
+        <item name="colorOutline">#8D909E</item>
+        <item name="colorOutlineVariant">#434653</item>
+    </style>
+
+    <style name="ThemeOverlay.ZazaMoving.Color.Purple" parent="">
+        <item name="colorPrimary">#E6B4FF</item>
+        <item name="colorOnPrimary">#4D0079</item>
+        <item name="colorPrimaryContainer">#6A1B9A</item>
+        <item name="colorOnPrimaryContainer">#F3DAFF</item>
+        <item name="colorPrimaryInverse">#8638B6</item>
+        <item name="colorSecondary">#D3C0DB</item>
+        <item name="colorOnSecondary">#392B41</item>
+        <item name="colorSecondaryContainer">#514158</item>
+        <item name="colorOnSecondaryContainer">#EFDCF8</item>
+        <item name="colorTertiary">#F5B7BB</item>
+        <item name="colorOnTertiary">#512128</item>
+        <item name="colorTertiaryContainer">#6A383D</item>
+        <item name="colorOnTertiaryContainer">#FEDADC</item>
+        <item name="android:colorBackground">#161217</item>
+        <item name="colorOnBackground">#E6E1E8</item>
+        <item name="colorSurface">#161217</item>
+        <item name="colorOnSurface">#E6E1E8</item>
+        <item name="colorSurfaceDim">#161217</item>
+        <item name="colorSurfaceBright">#3C383D</item>
+        <item name="colorSurfaceContainerLowest">#110C13</item>
+        <item name="colorSurfaceContainerLow">#1E1A1F</item>
+        <item name="colorSurfaceContainer">#221E23</item>
+        <item name="colorSurfaceContainerHigh">#2C292E</item>
+        <item name="colorSurfaceContainerHighest">#373339</item>
+        <item name="colorSurfaceInverse">#E6E1E8</item>
+        <item name="colorOnSurfaceInverse">#332F34</item>
+        <item name="colorSurfaceVariant">#4C444F</item>
+        <item name="colorOnSurfaceVariant">#CDC3D1</item>
+        <item name="colorOutline">#978E9A</item>
+        <item name="colorOutlineVariant">#4C444F</item>
+    </style>
+
+    <style name="ThemeOverlay.ZazaMoving.Color.Orange" parent="">
+        <item name="colorPrimary">#FEB696</item>
+        <item name="colorOnPrimary">#581E00</item>
+        <item name="colorPrimaryContainer">#802A00</item>
+        <item name="colorOnPrimaryContainer">#FEDBCC</item>
+        <item name="colorPrimaryInverse">#A83900</item>
+        <item name="colorSecondary">#E3BFB0</item>
+        <item name="colorOnSecondary">#442A1F</item>
+        <item name="colorSecondaryContainer">#5C4034</item>
+        <item name="colorOnSecondaryContainer">#FFDBCC</item>
+        <item name="colorTertiary">#C8CA9C</item>
+        <item name="colorOnTertiary">#2F330D</item>
+        <item name="colorTertiaryContainer">#464923</item>
+        <item name="colorOnTertiaryContainer">#E4E6B7</item>
+        <item name="android:colorBackground">#19120E</item>
+        <item name="colorOnBackground">#EAE1DD</item>
+        <item name="colorSurface">#19120E</item>
+        <item name="colorOnSurface">#EAE1DD</item>
+        <item name="colorSurfaceDim">#19120E</item>
+        <item name="colorSurfaceBright">#3F3835</item>
+        <item name="colorSurfaceContainerLowest">#150C07</item>
+        <item name="colorSurfaceContainerLow">#211A17</item>
+        <item name="colorSurfaceContainer">#251E1B</item>
+        <item name="colorSurfaceContainerHigh">#2F2826</item>
+        <item name="colorSurfaceContainerHighest">#3A3330</item>
+        <item name="colorSurfaceInverse">#EAE1DD</item>
+        <item name="colorOnSurfaceInverse">#362F2C</item>
+        <item name="colorSurfaceVariant">#52443D</item>
+        <item name="colorOnSurfaceVariant">#D5C3BB</item>
+        <item name="colorOutline">#9E8D86</item>
+        <item name="colorOutlineVariant">#52443D</item>
+    </style>
+
+    <style name="ThemeOverlay.ZazaMoving.Color.Teal" parent="">
+        <item name="colorPrimary">#00DBEE</item>
+        <item name="colorOnPrimary">#01363C</item>
+        <item name="colorPrimaryContainer">#014F56</item>
+        <item name="colorOnPrimaryContainer">#8FF2FF</item>
+        <item name="colorPrimaryInverse">#016972</item>
+        <item name="colorSecondary">#A0CFD5</item>
+        <item name="colorOnSecondary">#01363C</item>
+        <item name="colorSecondaryContainer">#1F4D53</item>
+        <item name="colorOnSecondaryContainer">#BBEBF1</item>
+        <item name="colorTertiary">#ADC8F3</item>
+        <item name="colorOnTertiary">#0B3253</item>
+        <item name="colorTertiaryContainer">#29486C</item>
+        <item name="colorOnTertiaryContainer">#D4E3FF</item>
+        <item name="android:colorBackground">#0B1516</item>
+        <item name="colorOnBackground">#D9E5E6</item>
+        <item name="colorSurface">#0B1516</item>
+        <item name="colorOnSurface">#D9E5E6</item>
+        <item name="colorSurfaceDim">#0B1516</item>
+        <item name="colorSurfaceBright">#323B3C</item>
+        <item name="colorSurfaceContainerLowest">#031012</item>
+        <item name="colorSurfaceContainerLow">#151D1E</item>
+        <item name="colorSurfaceContainer">#192122</item>
+        <item name="colorSurfaceContainerHigh">#232B2D</item>
+        <item name="colorSurfaceContainerHighest">#2D3638</item>
+        <item name="colorSurfaceInverse">#D9E5E6</item>
+        <item name="colorOnSurfaceInverse">#293233</item>
+        <item name="colorSurfaceVariant">#374A4D</item>
+        <item name="colorOnSurfaceVariant">#B4CBCE</item>
+        <item name="colorOutline">#7F9597</item>
+        <item name="colorOutlineVariant">#374A4D</item>
+    </style>
+
+    <style name="ThemeOverlay.ZazaMoving.Color.Pink" parent="">
+        <item name="colorPrimary">#FEB1C5</item>
+        <item name="colorOnPrimary">#65002F</item>
+        <item name="colorPrimaryContainer">#8F0045</item>
+        <item name="colorOnPrimaryContainer">#FFD9E2</item>
+        <item name="colorPrimaryInverse">#B31D5C</item>
+        <item name="colorSecondary">#E5BCC5</item>
+        <item name="colorOnSecondary">#462730</item>
+        <item name="colorSecondaryContainer">#5F3D46</item>
+        <item name="colorOnSecondaryContainer">#FFD9E1</item>
+        <item name="colorTertiary">#E9BE9F</item>
+        <item name="colorOnTertiary">#472A11</item>
+        <item name="colorTertiaryContainer">#604026</item>
+        <item name="colorOnTertiaryContainer">#FFDCC3</item>
+        <item name="android:colorBackground">#191113</item>
+        <item name="colorOnBackground">#EAE0E2</item>
+        <item name="colorSurface">#191113</item>
+        <item name="colorOnSurface">#EAE0E2</item>
+        <item name="colorSurfaceDim">#191113</item>
+        <item name="colorSurfaceBright">#3F3739</item>
+        <item name="colorSurfaceContainerLowest">#150B0E</item>
+        <item name="colorSurfaceContainerLow">#211A1B</item>
+        <item name="colorSurfaceContainer">#251E1F</item>
+        <item name="colorSurfaceContainerHigh">#30282A</item>
+        <item name="colorSurfaceContainerHighest">#3B3334</item>
+        <item name="colorSurfaceInverse">#EAE0E2</item>
+        <item name="colorOnSurfaceInverse">#362E30</item>
+        <item name="colorSurfaceVariant">#534246</item>
+        <item name="colorOnSurfaceVariant">#D6C1C6</item>
+        <item name="colorOutline">#9F8C90</item>
+        <item name="colorOutlineVariant">#534246</item>
+    </style>
+</resources>

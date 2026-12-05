@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
+
+        <TextView
+            style="@style/Widget.ZazaMoving.ScreenTitle"
+            android:text="@string/nav_settings" />
+
+        <!-- Apariencia -->
+        <TextView
+            style="@style/Widget.ZazaMoving.SettingsHeader"
+            android:text="@string/settings_appearance" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.ZazaMoving.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/settings_theme"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/theme_group"
+                    style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="12dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/theme_system"
+                        style="@style/Widget.Material3Expressive.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/theme_system_short" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/theme_light"
+                        style="@style/Widget.Material3Expressive.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/theme_light" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/theme_dark"
+                        style="@style/Widget.Material3Expressive.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/theme_dark" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="16dp"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/settings_color"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <!-- Todos los colores a la vista, en cuadrícula, con su nombre debajo. -->
+                <LinearLayout
+                    android:id="@+id/colors"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="8dp"
+                    android:paddingTop="8dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Rutas -->
+        <TextView
+            style="@style/Widget.ZazaMoving.SettingsHeader"
+            android:text="@string/settings_routes" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.ZazaMoving.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="16dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/settings_walking_pace"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/pace_group"
+                    style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="12dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/pace_slow"
+                        style="@style/Widget.Material3Expressive.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/pace_slow" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/pace_normal"
+                        style="@style/Widget.Material3Expressive.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/pace_normal" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/pace_brisk"
+                        style="@style/Widget.Material3Expressive.Button.TonalButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/pace_brisk" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <TextView
+                    android:id="@+id/pace_detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingHorizontal="20dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/accessible_routes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_accessible"
+                    app:settingSummary="@string/settings_accessible_detail" />
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/prefer_bike_lanes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_bike_lanes"
+                    app:settingSummary="@string/settings_bike_lanes_detail" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Navegación -->
+        <TextView
+            style="@style/Widget.ZazaMoving.SettingsHeader"
+            android:text="@string/settings_navigation" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.ZazaMoving.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="20dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/settings_navigation_intro"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/smart_bizi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_smart_bizi"
+                    app:settingSummary="@string/settings_smart_bizi_detail" />
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <!-- Abono Bizi: para los avisos del cronómetro al ir en bici. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingVertical="12dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="20dp"
+                        android:text="@string/settings_bizi_pass"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/bizi_pass_group"
+                        style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="16dp"
+                        android:layout_marginTop="12dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/bizi_pass_year"
+                            style="@style/Widget.Material3Expressive.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/bizi_pass_year" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/bizi_pass_day"
+                            style="@style/Widget.Material3Expressive.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/bizi_pass_day" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/bizi_pass_single"
+                            style="@style/Widget.Material3Expressive.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/bizi_pass_single" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <TextView
+                        android:id="@+id/bizi_pass_detail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:paddingHorizontal="20dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/keep_screen_on"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_keep_screen"
+                    app:settingSummary="@string/settings_keep_screen_detail" />
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/hide_tabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_hide_tabs"
+                    app:settingSummary="@string/settings_hide_tabs_detail" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Mapa -->
+        <TextView
+            style="@style/Widget.ZazaMoving.SettingsHeader"
+            android:text="@string/settings_map" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.ZazaMoving.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="8dp">
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/places_as_buttons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_places_as_buttons"
+                    app:settingSummary="@string/settings_places_as_buttons_detail" />
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/show_pois"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_pois"
+                    app:settingSummary="@string/settings_pois_detail" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Avanzado -->
+        <TextView
+            style="@style/Widget.ZazaMoving.SettingsHeader"
+            android:text="@string/settings_advanced" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.ZazaMoving.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="8dp">
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/connection_diagnostics"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_diagnostics"
+                    app:settingSummary="@string/settings_diagnostics_detail" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/open_diagnostics"
+                    style="@style/Widget.Material3Expressive.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/settings_diagnostics_open"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_network" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Datos -->
+        <TextView
+            style="@style/Widget.ZazaMoving.SettingsHeader"
+            android:text="@string/settings_about" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.ZazaMoving.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="20dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/settings_sources"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sources"
+                    style="@style/Widget.Material3Expressive.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/settings_sources_link" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -1,0 +1,19 @@
+<p><b>ZazaMoving</b> reúne en un mapa las estaciones <b>Bizi</b>, los postes de <b>autobús urbano</b> y las paradas del <b>tranvía</b> de Zaragoza, con los datos en directo del Ayuntamiento, y te dice cómo llegar a cualquier sitio combinando andar, transporte público y Bizi.</p>
+
+<p>Hecha por y para la comunidad: sin publicidad, sin cuentas, sin rastreadores y sin servicios de Google.</p>
+
+<p><b>Qué hace</b></p>
+<ul>
+<li>Mapa de Zaragoza incluido en la app, claro u oscuro, con los carriles bici: abre al instante y funciona sin cobertura.</li>
+<li>Bizi, bus y tranvía en los colores de cada empresa; las Bizi cuentan bicis para coger o, con el interruptor bici / P, anclajes libres para dejarla.</li>
+<li>Próximos buses y tranvías de cada parada, con el sentido del tranvía (Mago de Oz / Avda. Academia).</li>
+<li>Cómo llegar: busca una calle, un sitio o una parada y compara rutas a pie, en tranvía y en Bizi, con las bicis y anclajes de cada estación en ese momento. Con tu ritmo al andar y rutas accesibles sin escaleras.</li>
+<li>Favoritos y ubicaciones guardadas (casa, trabajo…) con icono propio, para saltar a ellas de un toque.</li>
+<li>Material 3 Expressive, con siete colores o los de tu fondo de pantalla.</li>
+</ul>
+
+<p><b>Privacidad</b>: tu ubicación no sale del móvil. Solo al buscar una dirección o calcular una ruta se envían el texto o el origen y el destino a Photon y Transitous, y solo en ese momento.</p>
+
+<p>Datos: Ayuntamiento de Zaragoza, Avanza, © colaboradores de OpenStreetMap, Photon y Transitous. Basada en Roue Libre.</p>
+
+<p>Limitación conocida: el horario oficial del bus urbano está caducado, así que el planificador aún no propone el bus urbano (sí aparece en el mapa y en los tiempos en directo).</p>

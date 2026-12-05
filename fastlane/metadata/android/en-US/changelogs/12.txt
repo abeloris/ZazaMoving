@@ -1,0 +1,5 @@
+First public release.
+• Built-in map of Zaragoza with cycle lanes and theme colours.
+• Bizi, bus and tram with live arrivals; a bike / P switch shows free docks.
+• Journey planner by foot, tram and Bizi.
+• Favourites and saved places with icons.

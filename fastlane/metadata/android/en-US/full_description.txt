@@ -1,0 +1,19 @@
+<p><b>ZazaMoving</b> brings Zaragoza's <b>Bizi</b> bike-share stations, <b>city bus</b> stops and <b>tram</b> stops together on one map, with live data from the city council, and tells you how to get anywhere by walking, public transport and Bizi.</p>
+
+<p>Made by and for the community: no ads, no accounts, no trackers and no Google services. The interface is in Spanish.</p>
+
+<p><b>Features</b></p>
+<ul>
+<li>A map of Zaragoza built into the app, light or dark, with cycle lanes: it opens instantly and works offline.</li>
+<li>Bizi, bus and tram in each operator's colours; Bizi stations count bikes to take one or, with the bike / P switch, free docks to leave it.</li>
+<li>Next buses and trams at every stop, with the tram's direction.</li>
+<li>Journey planner: search a street, place or stop and compare walking, tram and Bizi options, with live bikes and docks at each station. Set your walking pace or ask for step-free routes.</li>
+<li>Favourites and saved places (home, work…) with their own icon, one tap away.</li>
+<li>Material 3 Expressive, with seven colours or your wallpaper's.</li>
+</ul>
+
+<p><b>Privacy</b>: your location never leaves the phone. Only when you search an address or plan a journey are the text or the origin and destination sent to Photon and Transitous, and only then.</p>
+
+<p>Data: Zaragoza city council, Avanza, © OpenStreetMap contributors, Photon and Transitous. Based on Roue Libre.</p>
+
+<p>Known limitation: the official city bus timetable has expired, so the journey planner does not suggest city buses yet (they do appear on the map and in live arrivals).</p>

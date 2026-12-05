@@ -1,0 +1,71 @@
+{
+    "totalCount": 49,
+    "start": 0,
+    "rows": 2,
+    "result": [
+        {
+            "id": "101",
+            "uri": "http://www.zaragoza.es/ciudad/viapublica/movilidad/detalle_Tranvia?oid=101",
+            "title": "AVENIDA DE LA ACADEMIA",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.8708043196472608,
+                    41.68721736857768
+                ]
+            },
+            "lastUpdated": "2026-11-28T19:08:01",
+            "mensajes": [
+                ".PUEDE CONSULTAR EL NIVEL DE OCUPACION EN TIEMPO REAL CON EL CODIGO QR DE PARADA.",
+                ".www.tranviasdezaragoza.es     Telefono Atencion al Cliente: 900 920 700",
+                "POR MANIFESTACION, SERVICIO INTERRUMPIDO ENTRE GRAN VIA Y CESAR AUGUSTO"
+            ],
+            "icon": "http://www.zaragoza.es/contenidos/iconos/tranvia.png",
+            "destinos": [
+                {
+                    "linea": "L1",
+                    "destino": "CÉSAR AUGUSTO - Tranvia doble",
+                    "minutos": 0
+                },
+                {
+                    "linea": "L1",
+                    "destino": "CÉSAR AUGUSTO",
+                    "minutos": 7
+                }
+            ],
+            "description": "<ul><li>Destinos:<ul><li>L1: CESAR AUGUSTO - Tranvia doble: 0 minutos</li><li>L1: CESAR AUGUSTO: 7 minutos</li></ul></li><li>Mensajes:<ul><li>.PUEDE CONSULTAR EL NIVEL DE OCUPACION EN TIEMPO REAL CON EL CODIGO QR DE PARADA.</li><li>.www.tranviasdezaragoza.es     Telefono Atencion al Cliente: 900 920 700</li><li>POR MANIFESTACION, SERVICIO INTERRUMPIDO ENTRE GRAN VIA Y CESAR AUGUSTO</li></ul></li></ul><p>Actualizado: 19:08</p>"
+        },
+        {
+            "id": "302",
+            "uri": "http://www.zaragoza.es/ciudad/viapublica/movilidad/detalle_Tranvia?oid=302",
+            "title": "JUSLIBOL",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -0.884626111810379,
+                    41.68681362815634
+                ]
+            },
+            "lastUpdated": "2026-11-28T19:08:01",
+            "mensajes": [
+                ".PUEDE CONSULTAR EL NIVEL DE OCUPACION EN TIEMPO REAL CON EL CODIGO QR DE PARADA.",
+                ".www.tranviasdezaragoza.es     Telefono Atencion al Cliente: 900 920 700",
+                "POR MANIFESTACION, SERVICIO INTERRUMPIDO ENTRE GRAN VIA Y CESAR AUGUSTO"
+            ],
+            "icon": "http://www.zaragoza.es/contenidos/iconos/tranvia.png",
+            "destinos": [
+                {
+                    "linea": "L1",
+                    "destino": "AVENIDA ACADEMIA",
+                    "minutos": 4
+                },
+                {
+                    "linea": "L1",
+                    "destino": "AVENIDA ACADEMIA - Tranvia doble",
+                    "minutos": 8
+                }
+            ],
+            "description": "<ul><li>Destinos:<ul><li>L1: AVENIDA ACADEMIA: 4 minutos</li><li>L1: AVENIDA ACADEMIA - Tranvia doble: 8 minutos</li></ul></li><li>Mensajes:<ul><li>.PUEDE CONSULTAR EL NIVEL DE OCUPACION EN TIEMPO REAL CON EL CODIGO QR DE PARADA.</li><li>.www.tranviasdezaragoza.es     Telefono Atencion al Cliente: 900 920 700</li><li>POR MANIFESTACION, SERVICIO INTERRUMPIDO ENTRE GRAN VIA Y CESAR AUGUSTO</li></ul></li></ul><p>Actualizado: 19:08</p>"
+        }
+    ]
+}

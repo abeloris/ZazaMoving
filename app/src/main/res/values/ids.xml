@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Último estado pedido a View.showAnimated (ui/common/Views.kt). -->
+    <item name="tag_shown" type="id" />
+    <!-- Forma de tarjeta ya puesta en una fila de avisos (ui/alerts/AlertsAdapter.kt). -->
+    <item name="tag_shape" type="id" />
+</resources>

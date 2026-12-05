@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aguja de brújula: la punta roja señala el norte. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/mode_bus" android:pathData="M12,2.5L16.2,12H7.8Z" />
+    <path android:fillColor="?attr/colorOnSurfaceVariant" android:pathData="M12,21.5L7.8,12H16.2Z" />
+</vector>

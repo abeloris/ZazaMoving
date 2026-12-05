@@ -1,0 +1,96 @@
+{
+ "last_updated": 1796432257,
+ "ttl": 1,
+ "data": {
+  "stations": [
+   {
+    "station_id": "2",
+    "external_id": "2cec2c1a-df5e-11ef-89c3-0eb606b002f1",
+    "name": "1-Palacio Congresos",
+    "physical_configuration": "ELECTRICBIKESTATION",
+    "lat": 41.669943,
+    "lon": -0.9036980000000001,
+    "altitude": 0.0,
+    "address": "Avda. Ranillas - Edificio 5",
+    "capacity": 19,
+    "is_charging_station": true,
+    "geofenced_capacity": 0,
+    "rental_methods": [
+     "key",
+     "transitcard",
+     "creditcard",
+     "phone"
+    ],
+    "is_virtual_station": false,
+    "groups": [
+     "ACTUR - REY FERNANDO"
+    ],
+    "obcn": "001 - Avda. Ranillas - Edificio 5",
+    "short_name": "001 - Avda. Ranillas - Edificio 5",
+    "nearby_distance": 50.0,
+    "_bluetooth_id": "",
+    "_ride_code_support": true,
+    "rental_uris": {}
+   },
+   {
+    "station_id": "34",
+    "external_id": "2cec94ec-df5e-11ef-89c3-0eb606b002f1",
+    "name": "8-Puerta del Sol",
+    "physical_configuration": "ELECTRICBIKESTATION",
+    "lat": 41.654185,
+    "lon": -0.870531,
+    "altitude": 0.0,
+    "address": "Pº Echegaray y Caballero - Puente del Pilar",
+    "capacity": 23,
+    "is_charging_station": true,
+    "geofenced_capacity": 0,
+    "rental_methods": [
+     "key",
+     "transitcard",
+     "creditcard",
+     "phone"
+    ],
+    "is_virtual_station": false,
+    "groups": [
+     "CASCO HISTÓRICO"
+    ],
+    "obcn": "008-Pº Echegaray y Caballero-Puente del Pilar",
+    "short_name": "008-Pº Echegaray y Caballero-Puente del Pilar",
+    "nearby_distance": 50.0,
+    "_bluetooth_id": "",
+    "_ride_code_support": true,
+    "rental_uris": {}
+   },
+   {
+    "station_id": "279",
+    "external_id": "595b8da1-f1b2-11f0-87e5-0e3e31b6ee6d",
+    "name": "193- Pza. La Ermita",
+    "physical_configuration": "ELECTRICBIKESTATION",
+    "lat": 41.631471,
+    "lon": -0.9111899999999999,
+    "altitude": 0.0,
+    "address": "Pza. La Ermita",
+    "capacity": 19,
+    "is_charging_station": true,
+    "geofenced_capacity": 0,
+    "rental_methods": [
+     "key",
+     "transitcard",
+     "creditcard",
+     "phone"
+    ],
+    "is_virtual_station": false,
+    "groups": [
+     "CASABLANCA"
+    ],
+    "obcn": "193- Pza Ermita-C/Tomás Gabasa Garralaga",
+    "short_name": "193- Pza Ermita-C/Tomás Gabasa Garralaga",
+    "nearby_distance": 50.0,
+    "_bluetooth_id": "9885",
+    "_ride_code_support": true,
+    "rental_uris": {}
+   }
+  ]
+ },
+ "version": "2.3"
+}

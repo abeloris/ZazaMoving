@@ -1,0 +1,5 @@
+Primera versión pública.
+• Mapa de Zaragoza incluido en la app, con carriles bici y los colores del tema.
+• Bizi, bus y tranvía con tiempos en directo; interruptor bici / P para ver anclajes libres.
+• Cómo llegar a pie, en tranvía y en Bizi.
+• Favoritos y ubicaciones guardadas con iconos.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fila de ajustes con título, explicación y un interruptor (SettingSwitch). -->
+    <declare-styleable name="SettingSwitch">
+        <attr name="settingTitle" format="string" />
+        <attr name="settingSummary" format="string" />
+    </declare-styleable>
+</resources>
