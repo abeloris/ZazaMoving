@@ -313,6 +313,18 @@
                     android:layout_height="wrap_content"
                     app:settingTitle="@string/settings_hide_tabs"
                     app:settingSummary="@string/settings_hide_tabs_detail" />
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                <es.zazamoving.ui.settings.SettingSwitch
+                    android:id="@+id/nav_tilt_3d"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:settingTitle="@string/settings_nav_3d"
+                    app:settingSummary="@string/settings_nav_3d_detail" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

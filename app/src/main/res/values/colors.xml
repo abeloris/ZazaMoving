@@ -26,6 +26,8 @@
     <color name="ic_launcher_background_orange">#E65100</color>
     <color name="ic_launcher_background_teal">#00838F</color>
     <color name="ic_launcher_background_pink">#AD1457</color>
+    <!-- "Fondo de pantalla": en Android 12+ es un color dinámico del sistema (values-v31); antes, el rojo. -->
+    <color name="ic_launcher_background_wallpaper">#C8102E</color>
 
     <!-- Colores fijos del mapa (agua y parques), de Roue Libre (GPLv3). El resto sale del tema: ver MapStyleLoader. -->
     <color name="map_water">#B3CFD3</color>
@@ -33,6 +35,9 @@
     <color name="map_wood">#B6D0AE</color>
     <color name="map_water_label">#3D6570</color>
     <color name="map_greenery_label">#3D5B3B</color>
+    <!-- Autovías y avenidas en tonos cálidos suaves, como en Google Maps o CoMaps: de lejos se distinguen de las calles. -->
+    <color name="map_road_motorway">#F3CE7E</color>
+    <color name="map_road_primary">#FBE6B3</color>
 
     <!-- Diagnóstico de conexión: estado de cada servicio. -->
     <color name="health_ok">#2E7D32</color>

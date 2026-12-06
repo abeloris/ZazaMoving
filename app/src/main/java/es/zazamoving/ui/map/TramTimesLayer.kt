@@ -28,8 +28,11 @@ object TramTimesLayer {
     private const val LAYER = "tram-times-label"
     private const val PROP_TEXT = "text"
 
-    /** Desde aquí se ven los iconos del tranvía; los minutos, un poco más cerca. */
-    private const val MIN_ZOOM = 14f
+    /**
+     * Junto a las insignias de cada andén (ver StopMarkers): antes sólo hay un
+     * punto por parada y no se sabría de qué sentido es la cifra.
+     */
+    private const val MIN_ZOOM = 15.5f
 
     private const val PROP_SIDE = "side"
     private const val LEFT = "left"
@@ -76,12 +79,12 @@ object TramTimesLayer {
         )
     }
 
-    /** El icono del tranvía deja de crecer en el zoom 16 (ver StopMarkers.zoomRamp). */
-    private const val ICON_FULL_ZOOM = 16f
+    /** La insignia del tranvía deja de crecer en el zoom 17 (ver StopMarkers.badgeLayer). */
+    private const val ICON_FULL_ZOOM = 17f
 
     /** Distancia del centro del icono al texto, en "em" (tamaño de la letra). */
-    private const val NEAR_EMS = 0.85f
-    private const val FAR_EMS = 1.1f
+    private const val NEAR_EMS = 1.05f
+    private const val FAR_EMS = 1.2f
 
     private fun offset(ems: Float): Expression = Expression.switchCase(
         Expression.eq(Expression.get(PROP_SIDE), RIGHT),

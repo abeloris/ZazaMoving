@@ -3,7 +3,6 @@ package es.zazamoving.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import es.zazamoving.LauncherIcon
 import es.zazamoving.ZazaMovingApplication
 import es.zazamoving.appContainer
 import es.zazamoving.applyTheme
@@ -231,9 +230,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setThemeColor(color: ThemeColor, then: () -> Unit) {
         viewModelScope.launch {
             preferences.setThemeColor(color)
+            // El icono de la app, a juego, se cambia al salir de ella (ver ZazaMovingApplication.IconWhenHidden).
             getApplication<ZazaMovingApplication>().rememberThemeColor(color)
-            // El icono de la app, a juego con el color elegido.
-            withContext(Dispatchers.IO) { LauncherIcon.apply(getApplication<ZazaMovingApplication>(), color) }
             then()
         }
     }
@@ -558,6 +556,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val navHideTabs: StateFlow<Boolean> = preferences.navHideTabs.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun setNavHideTabs(value: Boolean) = save { setNavHideTabs(value) }
+
+    val navTilt3d: StateFlow<Boolean> = preferences.navTilt3d.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setNavTilt3d(value: Boolean) = save { setNavTilt3d(value) }
 
     /** true sólo la primera vez que se empieza a navegar (para explicar la tarjeta). */
     suspend fun consumeNavIntro(): Boolean {

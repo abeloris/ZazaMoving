@@ -30,6 +30,7 @@ import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.Layer
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.PropertyValue
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
@@ -41,9 +42,17 @@ import org.maplibre.geojson.Point
  * cada minuto, sólo reescribe sus ~130 estaciones y no los 1 270 postes de
  * bus, que cambian una vez al día.
  *
- * Un círculo por parada con el color de su modo: bus (pequeño, sólo al
- * acercarse), tranvía, y Bizi con un color según cuántas bicis quedan. Con
- * "llevo una Bizi" el color y el número cuentan anclajes libres.
+ * Como en Google Maps o CoMaps, pesan poco a media distancia y se convierten
+ * en insignias de cerca:
+ * - bus: cuadradito rojo sin icono; de cerca, cuadrado redondeado con el bus;
+ * - tranvía: punto verde; de cerca, insignia redonda con el tranvía y el nombre;
+ * - Bizi: punto del color de lo que queda; de cerca, insignia con el número.
+ * Las formas distintas (cuadrado / redondo) se leen sin depender del color.
+ *
+ * Para que no se amontonen, cada parada lleva su "tier": desde qué zoom sale
+ * como punto (ver [tiers]). Se calcula aquí, una vez, en vez de con las
+ * colisiones de MapLibre: así no parpadean ni tapan los nombres del mapa.
+ * Con "llevo una Bizi" el color y el número cuentan anclajes libres.
  */
 object StopMarkers {
     const val PROP_KEY = "key"
@@ -55,13 +64,31 @@ object StopMarkers {
     const val PLACES_SOURCE_ID = "saved-places"
     const val PICKED_SOURCE_ID = "picked-place"
 
+    private const val PROP_TIER = "tier"
+    private const val PROP_LEVEL = "level"
+
     private const val LAYER_BUS = "stops-bus"
+    private const val LAYER_BUS_MORE = "stops-bus-more"
     private const val LAYER_TRAM = "stops-tram"
+    private const val LAYER_TRAM_NAME = "stops-tram-name"
     private const val LAYER_BIZI = "stops-bizi"
+    private const val LAYER_BIZI_BADGE = "stops-bizi-badge"
     private const val LAYER_BIZI_LABEL = "stops-bizi-label"
     private const val LAYER_BUS_ICON = "stops-bus-icon"
     private const val LAYER_TRAM_ICON = "stops-tram-icon"
     private const val LAYER_BIZI_ICON = "stops-bizi-icon"
+
+    /** Desde aquí, todas las paradas de bus y tranvía como insignias (sin apartar ninguna). */
+    private const val BADGE_ZOOM = 15.5f
+    /** Postes que a 13.5 se pisarían con otro: salen a partir de aquí. */
+    private const val BUS_MORE_ZOOM = 14.5f
+
+    /** Separación mínima entre puntos de bus (en metros) para cada tier; ver [tiers]. */
+    private const val BUS_SPACING_FAR_M = 60.0
+    private const val BUS_SPACING_NEAR_M = 30.0
+    private const val TIER_FIRST = 0
+    private const val TIER_MORE = 1
+    private const val TIER_BADGE_ONLY = 2
 
     /** Tamaño del dibujo de los iconos; MapLibre lo escala con el zoom. */
     private const val ICON_DP = 16f
@@ -104,7 +131,9 @@ object StopMarkers {
     /** La capa más baja de las paradas: la ruta se dibuja justo debajo. */
     const val LOWEST_STOP_LAYER = LAYER_BUS
 
-    val touchableLayers = arrayOf(LAYER_BIZI, LAYER_TRAM, LAYER_BUS)
+    val touchableLayers = arrayOf(
+        LAYER_BIZI_BADGE, LAYER_BIZI, LAYER_TRAM_ICON, LAYER_TRAM, LAYER_BUS_ICON, LAYER_BUS, LAYER_BUS_MORE,
+    )
 
     /** Las ubicaciones guardadas también se tocan: abren su tarjeta con "Cómo llegar". */
     val placeLayers = arrayOf(LAYER_PLACES_ICON, LAYER_PLACES)
@@ -116,6 +145,15 @@ object StopMarkers {
         // Los iconos se pasan ya coloreados (en blanco, que se lee sobre el color de
         // cada modo): MapLibre sólo sabe teñir imágenes SDF, y un vectorial no lo es.
         TransportMode.entries.forEach { mode -> style.addImage(iconId(mode), iconBitmap(context, ModeStyle.icon(mode), ICON_LIGHT)) }
+        val bus = ContextCompat.getColor(context, R.color.mode_bus)
+        val tram = ContextCompat.getColor(context, R.color.mode_tram)
+        style.addImage(BADGE_BUS, badge(context, bus, R.drawable.ic_bus, square = true, sizeDp = BADGE_BUS_DP))
+        style.addImage(BADGE_BUS_SMALL, badge(context, bus, null, square = true, sizeDp = BADGE_BUS_SMALL_DP))
+        style.addImage(BADGE_TRAM, badge(context, tram, R.drawable.ic_tram, square = false, sizeDp = BADGE_TRAM_DP))
+        AvailabilityLevel.entries.forEach { level ->
+            val color = ContextCompat.getColor(context, ModeStyle.availability(level))
+            style.addImage(biziBadgeId(level), badge(context, color, null, square = false, sizeDp = BADGE_BIZI_DP))
+        }
         val onPlace = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimary, ICON_LIGHT)
         PlaceIcon.entries.forEach { icon -> style.addImage(placeIconId(icon.key), iconBitmap(context, icon.drawable, onPlace)) }
         installPucks(style, context)
@@ -135,27 +173,52 @@ object StopMarkers {
         val place = hex(MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0))
         val halo = if (night) "#000000" else "#FFFFFF"
         return listOf(
-            CircleLayer(LAYER_BUS, sourceId(TransportMode.BUS)).withProperties(
-                PropertyFactory.circleColor(bus),
-                PropertyFactory.circleRadius(zoomRamp(3f, 9.5f)),
-                PropertyFactory.circleStrokeColor("#FFFFFF"),
-                PropertyFactory.circleStrokeWidth(1.2f),
-            ).also { it.minZoom = BUS_MIN_ZOOM },
-            // De cerca, cuando el círculo ya es grande: antes sería un punto ilegible.
-            iconLayer(LAYER_BUS_ICON, TransportMode.BUS, minRadius = 3f, maxRadius = 9.5f).also { it.minZoom = 15f },
+            // Bus a media distancia: cuadradito rojo sin icono y sólo los que no se pisan; de cerca, todos con el bus dentro.
+            busDots(LAYER_BUS, TIER_FIRST, BUS_MIN_ZOOM),
+            busDots(LAYER_BUS_MORE, TIER_MORE, BUS_MORE_ZOOM),
+            badgeLayer(LAYER_BUS_ICON, TransportMode.BUS, PropertyFactory.iconImage(BADGE_BUS)),
+            // Tranvía: un punto por parada (no uno por andén) y, de cerca, cada andén con su insignia y el nombre.
             CircleLayer(LAYER_TRAM, sourceId(TransportMode.TRAM)).withProperties(
                 PropertyFactory.circleColor(tram),
-                PropertyFactory.circleRadius(zoomRamp(4f, 10f)),
+                PropertyFactory.circleRadius(ramp(11f to 3f, BADGE_ZOOM to 5.5f)),
                 PropertyFactory.circleStrokeColor("#FFFFFF"),
-                PropertyFactory.circleStrokeWidth(1.2f),
-            ),
-            iconLayer(LAYER_TRAM_ICON, TransportMode.TRAM, minRadius = 4f, maxRadius = 10f).also { it.minZoom = 13.5f },
+                PropertyFactory.circleStrokeWidth(1.5f),
+            ).withFilter(Expression.eq(Expression.get(PROP_TIER), TIER_FIRST)).also { it.maxZoom = BADGE_ZOOM },
+            badgeLayer(LAYER_TRAM_ICON, TransportMode.TRAM, PropertyFactory.iconImage(BADGE_TRAM)),
+            SymbolLayer(LAYER_TRAM_NAME, sourceId(TransportMode.TRAM)).withProperties(
+                PropertyFactory.textField(Expression.get(PROP_NAME)),
+                PropertyFactory.textFont(arrayOf(MapStyleLoader.FONT_BOLD)),
+                PropertyFactory.textSize(11.5f),
+                PropertyFactory.textColor(tram),
+                PropertyFactory.textHaloColor(halo),
+                PropertyFactory.textHaloWidth(1.6f),
+                PropertyFactory.textAnchor("top"),
+                PropertyFactory.textOffset(arrayOf(0f, 1.3f)),
+                PropertyFactory.textMaxWidth(8f),
+                PropertyFactory.textOptional(true),
+            ).withFilter(Expression.eq(Expression.get(PROP_TIER), TIER_FIRST)).also { it.minZoom = BADGE_ZOOM },
+            // Bizi: punto del color de lo que queda, con la bici dentro desde 14; de cerca, insignia con el número.
             CircleLayer(LAYER_BIZI, sourceId(TransportMode.BIZI)).withProperties(
                 PropertyFactory.circleColor(Expression.toColor(Expression.get(PROP_COLOR))),
-                PropertyFactory.circleRadius(zoomRamp(3.5f, 12f)),
+                PropertyFactory.circleRadius(ramp(BIZI_MIN_ZOOM to 3f, BIZI_ICON_ZOOM to 6f, BIZI_LABEL_ZOOM to 8.5f)),
                 PropertyFactory.circleStrokeColor("#FFFFFF"),
                 PropertyFactory.circleStrokeWidth(1.2f),
-            ).also { it.minZoom = BIZI_MIN_ZOOM },
+                PropertyFactory.circleOpacity(fadeIn(BIZI_MIN_ZOOM)),
+                PropertyFactory.circleStrokeOpacity(fadeIn(BIZI_MIN_ZOOM)),
+            ).also {
+                it.minZoom = BIZI_MIN_ZOOM
+                it.maxZoom = BIZI_LABEL_ZOOM
+            },
+            // De lejos no se leen los números: se ve la bici, con el mismo color que tendría el número.
+            iconLayer(LAYER_BIZI_ICON, TransportMode.BIZI, BIZI_ICON_ZOOM to 6f, BIZI_LABEL_ZOOM to 8.5f).also {
+                it.minZoom = BIZI_ICON_ZOOM
+                it.maxZoom = BIZI_LABEL_ZOOM
+            },
+            badgeLayer(
+                LAYER_BIZI_BADGE, TransportMode.BIZI,
+                PropertyFactory.iconImage(Expression.concat(Expression.literal(BIZI_BADGE_PREFIX), Expression.get(PROP_LEVEL))),
+            )
+                .also { it.minZoom = BIZI_LABEL_ZOOM },
             SymbolLayer(LAYER_BIZI_LABEL, sourceId(TransportMode.BIZI)).withProperties(
                 PropertyFactory.textField(Expression.get(PROP_LABEL)),
                 PropertyFactory.textSize(12f),
@@ -164,11 +227,6 @@ object StopMarkers {
                 PropertyFactory.textAllowOverlap(true),
                 PropertyFactory.textIgnorePlacement(true),
             ).also { it.minZoom = BIZI_LABEL_ZOOM },
-            // De lejos no se leen los números: se ve la bici, con el mismo color que tendría el número.
-            iconLayer(LAYER_BIZI_ICON, TransportMode.BIZI, minRadius = 3.5f, maxRadius = 12f).also {
-                it.minZoom = BIZI_ICON_ZOOM
-                it.maxZoom = BIZI_LABEL_ZOOM
-            },
             // Ubicaciones guardadas: círculo relleno del color del tema con su icono
             // dentro (el mismo que en los botones y en Favoritos) y el nombre debajo.
             CircleLayer(LAYER_PLACES, PLACES_SOURCE_ID).withProperties(
@@ -230,21 +288,95 @@ object StopMarkers {
      * El icono del modo dentro de su círculo, a un 125 % del radio: crece con
      * el zoom igual que el círculo, para que siempre quepa. Siempre blanco.
      */
-    private fun iconLayer(id: String, mode: TransportMode, minRadius: Float, maxRadius: Float): SymbolLayer =
+    private fun iconLayer(id: String, mode: TransportMode, vararg radius: Pair<Float, Float>): SymbolLayer =
         SymbolLayer(id, sourceId(mode)).withProperties(
             // Nombre de imagen como texto a secas: con Expression.literal no lo encuentra.
             PropertyFactory.iconImage(iconId(mode)),
-            PropertyFactory.iconSize(
-                Expression.interpolate(
-                    Expression.linear(),
-                    Expression.zoom(),
-                    Expression.stop(11, minRadius * 1.25f / ICON_DP),
-                    Expression.stop(16, maxRadius * 1.25f / ICON_DP),
-                ),
-            ),
+            PropertyFactory.iconSize(ramp(*radius.map { (zoom, r) -> zoom to r * 1.25f / ICON_DP }.toTypedArray())),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
         )
+
+    /**
+     * Cuadraditos de bus de un [tier], desde [minZoom] (con un fundido corto)
+     * hasta las insignias: la misma insignia, pequeña y sin el icono.
+     */
+    private fun busDots(id: String, tier: Int, minZoom: Float): SymbolLayer =
+        SymbolLayer(id, sourceId(TransportMode.BUS)).withProperties(
+            PropertyFactory.iconImage(BADGE_BUS_SMALL),
+            PropertyFactory.iconSize(ramp(BUS_MIN_ZOOM to 0.75f, BADGE_ZOOM to 1f)),
+            PropertyFactory.iconOpacity(fadeIn(minZoom)),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+        ).withFilter(Expression.eq(Expression.get(PROP_TIER), tier)).also {
+            it.minZoom = minZoom
+            it.maxZoom = BADGE_ZOOM
+        }
+
+    /** Insignias de cerca: todas las paradas, sin apartar ninguna, algo más pequeñas al empezar. */
+    private fun badgeLayer(id: String, mode: TransportMode, image: PropertyValue<*>): SymbolLayer =
+        SymbolLayer(id, sourceId(mode)).withProperties(
+            image,
+            PropertyFactory.iconSize(ramp(BADGE_ZOOM to 0.85f, 17f to 1f)),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+        ).also { it.minZoom = BADGE_ZOOM }
+
+    /** Opacidad que pasa de 0 a 1 en el primer medio nivel de zoom: aparecen sin saltos. */
+    private fun fadeIn(from: Float): Expression = ramp(from to 0f, from + 0.4f to 1f)
+
+    private fun ramp(vararg stops: Pair<Float, Float>): Expression = Expression.interpolate(
+        Expression.linear(), Expression.zoom(), *stops.map { (zoom, value) -> Expression.stop(zoom, value) }.toTypedArray(),
+    )
+
+    private const val BADGE_BUS = "badge-bus"
+    private const val BADGE_BUS_SMALL = "badge-bus-small"
+    private const val BADGE_BUS_SMALL_DP = 12f
+    private const val BADGE_TRAM = "badge-tram"
+    private const val BIZI_BADGE_PREFIX = "badge-bizi-"
+    private const val BADGE_BUS_DP = 21f
+    private const val BADGE_TRAM_DP = 23f
+    private const val BADGE_BIZI_DP = 25f
+
+    private fun biziBadgeId(level: AvailabilityLevel) = BIZI_BADGE_PREFIX + level.name.lowercase()
+
+    /**
+     * Insignia de parada, como el cursor de los vehículos: relleno del color
+     * del modo, borde blanco, sombra suave y el icono en blanco. El bus va en
+     * un cuadrado redondeado y el resto en círculo, para distinguirlos también
+     * sin color. Sin [symbol], sólo la insignia (las Bizi llevan el número encima).
+     */
+    private fun badge(context: Context, fill: Int, @DrawableRes symbol: Int?, square: Boolean, sizeDp: Float): Bitmap {
+        val density = context.resources.displayMetrics.density
+        val shadow = 2.5f * density
+        val shape = sizeDp * density
+        val size = kotlin.math.ceil(shape + 2 * shadow).toInt()
+        val bitmap = createBitmap(size, size)
+        val canvas = Canvas(bitmap)
+        val c = size / 2f
+        val border = 1.6f * density
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            setShadowLayer(2f * density, 0f, 0.8f * density, 0x55000000)
+        }
+        val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
+        if (square) {
+            val corner = shape * 0.28f
+            canvas.drawRoundRect(c - shape / 2, c - shape / 2, c + shape / 2, c + shape / 2, corner, corner, ring)
+            val inner = shape / 2 - border
+            canvas.drawRoundRect(c - inner, c - inner, c + inner, c + inner, corner - border, corner - border, body)
+        } else {
+            canvas.drawCircle(c, c, shape / 2, ring)
+            canvas.drawCircle(c, c, shape / 2 - border, body)
+        }
+        if (symbol != null) {
+            val iconSize = (shape * 0.6f).toInt()
+            val icon = requireNotNull(AppCompatResources.getDrawable(context, symbol)).mutate()
+            icon.setTint(ICON_LIGHT)
+            canvas.drawBitmap(icon.toBitmap(iconSize, iconSize), c - iconSize / 2f, c - iconSize / 2f, null)
+        }
+        return bitmap
+    }
 
     /** Un icono vectorial pintado del [color] dado, a [ICON_DP] dp. */
     private fun iconBitmap(context: Context, @DrawableRes drawable: Int, color: Int): Bitmap {
@@ -266,24 +398,55 @@ object StopMarkers {
         Expression.stop(PLACE_ICON_ZOOM, 7.5f * 1.25f / ICON_DP), Expression.stop(17, PLACE_RADIUS_DP * 1.25f / ICON_DP),
     )
 
-    private fun zoomRamp(min: Float, max: Float): Expression =
-        Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(11, min), Expression.stop(16, max))
-
     /** Se llama fuera del hilo principal: con 1 270 postes no es gratis. */
     fun features(context: Context, stops: List<Stop>, riding: Boolean): FeatureCollection {
         val colors = AvailabilityLevel.entries.associateWith { hex(ContextCompat.getColor(context, ModeStyle.availability(it))) }
+        val tiers = tiers(stops)
         return FeatureCollection.fromFeatures(
-            stops.map { stop ->
+            stops.mapIndexed { index, stop ->
                 Feature.fromGeometry(Point.fromLngLat(stop.position.longitude, stop.position.latitude)).apply {
                     addStringProperty(PROP_KEY, stop.key.encode())
+                    addNumberProperty(PROP_TIER, tiers[index])
+                    if (stop.mode == TransportMode.TRAM) addStringProperty(PROP_NAME, stop.name)
                     if (stop is BiziStation) {
                         val level = if (riding) BiziAvailability.forDocks(stop) else BiziAvailability.forBikes(stop)
                         addStringProperty(PROP_COLOR, colors.getValue(level))
+                        addStringProperty(PROP_LEVEL, level.name.lowercase())
                         addStringProperty(PROP_LABEL, (if (riding) stop.docksAvailable else stop.bikesAvailable).toString())
                     }
                 }
             },
         )
+    }
+
+    /**
+     * Desde qué zoom sale cada parada como punto, para que no se amontonen:
+     * - bus: se recorren en orden y un poste sale en el primer tier en el que
+     *   no queda a menos de la separación de otro ya puesto (60 m a 13.5, 30 m
+     *   a 14.5); si no, sólo de cerca, como insignia;
+     * - tranvía: un punto por parada (el primer andén de cada nombre); los demás
+     *   andenes, sólo de cerca.
+     * Las Bizi están separadas de por sí: todas en el primero.
+     */
+    internal fun tiers(stops: List<Stop>): List<Int> {
+        val tiers = MutableList(stops.size) { TIER_FIRST }
+        val seenTram = HashSet<String>()
+        val placed = listOf(ArrayList<Coordinates>(), ArrayList<Coordinates>())
+        val spacing = listOf(BUS_SPACING_FAR_M, BUS_SPACING_NEAR_M)
+        stops.forEachIndexed { index, stop ->
+            tiers[index] = when (stop.mode) {
+                TransportMode.TRAM -> if (seenTram.add(stop.name)) TIER_FIRST else TIER_BADGE_ONLY
+                TransportMode.BUS -> {
+                    val tier = spacing.indices.firstOrNull { t ->
+                        placed.subList(0, t + 1).none { level -> level.any { it.distanceTo(stop.position) < spacing[t] } }
+                    }
+                    tier?.let { placed[it].add(stop.position) }
+                    tier ?: TIER_BADGE_ONLY
+                }
+                TransportMode.BIZI -> TIER_FIRST
+            }
+        }
+        return tiers
     }
 
     /**

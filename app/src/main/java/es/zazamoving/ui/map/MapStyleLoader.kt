@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
@@ -46,6 +47,10 @@ object MapStyleLoader {
         "map_wood" to R.color.map_wood,
         "map_water_label" to R.color.map_water_label,
         "map_greenery_label" to R.color.map_greenery_label,
+        "map_road_motorway" to R.color.map_road_motorway,
+        "map_road_primary" to R.color.map_road_primary,
+        // Las vías del tranvía, suaves en su color: se sigue el recorrido de un vistazo.
+        "map_tram" to R.color.mode_tram,
     )
 
     /**
@@ -73,6 +78,8 @@ object MapStyleLoader {
             "map_road_minor_edge" to attr(if (night) MR.attr.colorSurfaceContainerLow else MR.attr.colorOutlineVariant),
             "map_path" to attr(MR.attr.colorOutline),
             "map_rail" to attr(MR.attr.colorOutline),
+            // Borde de los puentes: más oscuro que el de las avenidas, para ver dónde se cruza el río.
+            "map_bridge_edge" to attr(if (night) MR.attr.colorOutline else MR.attr.colorOnSurfaceVariant),
             "map_boundary" to attr(MR.attr.colorOutlineVariant),
             // Carril bici como en la calle: banda de color con borde del color de la
             // calzada y, de cerca, la línea discontinua del centro y bicis pintadas.
@@ -108,9 +115,33 @@ object MapStyleLoader {
         val inset = size / 4
         canvas.drawBitmap(icon.toBitmap(size - 2 * inset, size - 2 * inset), inset.toFloat(), inset.toFloat(), null)
         style.addImage(CYCLEWAY_BIKE_IMAGE, bitmap)
+        style.addImage(STATION_TRAIN_IMAGE, stationIcon(context, R.drawable.ic_place_train))
+        style.addImage(STATION_BUS_IMAGE, stationIcon(context, R.drawable.ic_bus))
+    }
+
+    /** Icono de estación (tren o autobuses): círculo claro con borde y el símbolo dentro, del tema actual. */
+    private fun stationIcon(context: Context, @DrawableRes symbol: Int): Bitmap {
+        val ring = MaterialColors.getColor(context, MR.attr.colorOnSurfaceVariant, 0)
+        val fill = MaterialColors.getColor(context, MR.attr.colorSurfaceContainerLowest, 0)
+        val mark = MaterialColors.getColor(context, MR.attr.colorOnSurface, 0)
+        val size = (22 * context.resources.displayMetrics.density).toInt()
+        val bitmap = createBitmap(size, size)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = ring
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.color = fill
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - size / 14f, paint)
+        val icon = AppCompatResources.getDrawable(context, symbol)!!.mutate()
+        icon.setTint(mark)
+        val inset = size / 4
+        canvas.drawBitmap(icon.toBitmap(size - 2 * inset, size - 2 * inset), inset.toFloat(), inset.toFloat(), null)
+        return bitmap
     }
 
     private const val CYCLEWAY_BIKE_IMAGE = "cycleway-bike"
+    private const val STATION_TRAIN_IMAGE = "station-train"
+    private const val STATION_BUS_IMAGE = "station-bus"
 
     /**
      * Lo que cubren las teselas (el "bounds" de su metadato): Zaragoza y su

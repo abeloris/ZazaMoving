@@ -7,6 +7,8 @@
     <color name="map_wood">#1D2E1E</color>
     <color name="map_water_label">#79A9B4</color>
     <color name="map_greenery_label">#86AE80</color>
+    <color name="map_road_motorway">#6B5524</color>
+    <color name="map_road_primary">#4E4329</color>
     <!-- Colores de los modos para el tema oscuro (ver values/colors.xml). -->
     <color name="mode_bizi">#54A097</color>
     <color name="mode_tram">#00A800</color>

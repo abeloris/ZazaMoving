@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Icono "Fondo de pantalla": el color principal de Material You, que el
+        lanzador resuelve con los colores del fondo de pantalla actual.
+    -->
+    <color name="ic_launcher_background_wallpaper">@android:color/system_accent1_600</color>
+</resources>

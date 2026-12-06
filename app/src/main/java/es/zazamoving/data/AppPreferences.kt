@@ -162,6 +162,11 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun setNavHideTabs(value: Boolean) = set(NAV_HIDE_TABS, value)
 
+    /** Inclinar el mapa (edificios en 3D) al empezar a navegar. Desactivado por defecto. */
+    val navTilt3d: Flow<Boolean> = flag(NAV_TILT_3D, default = false)
+
+    suspend fun setNavTilt3d(value: Boolean) = set(NAV_TILT_3D, value)
+
     /** La explicación de la primera navegación ya se enseñó. */
     val navIntroShown: Flow<Boolean> = flag(NAV_INTRO_SHOWN)
 
@@ -291,6 +296,7 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         val NAV_KEEP_SCREEN_ON = booleanPreferencesKey("nav_keep_screen_on")
         val NAV_INTRO_SHOWN = booleanPreferencesKey("nav_intro_shown")
         val NAV_HIDE_TABS = booleanPreferencesKey("nav_hide_tabs")
+        val NAV_TILT_3D = booleanPreferencesKey("nav_tilt_3d")
         val SHOW_POIS = booleanPreferencesKey("show_pois")
     }
 }

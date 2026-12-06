@@ -24,6 +24,7 @@
     <string name="locate_me">Mi ubicación</string>
     <string name="locate_state_here">El mapa está en tu ubicación</string>
     <string name="locate_state_away">El mapa está en otro sitio</string>
+    <string name="locate_outside">Estás fuera de Zaragoza. Puedes moverte por el mapa con normalidad.</string>
     <string name="map_north_up">Norte arriba</string>
     <string name="map_follow_heading">Orientar el mapa con la brújula</string>
     <string name="map_heading_on">Mapa orientado con la brújula</string>
@@ -473,7 +474,6 @@
     <string name="connection_reset">Poner a cero</string>
     <string name="connection_empty">Aún no se ha hecho ninguna petición.</string>
     <string name="connection_last">Última: %1$s · %2$d ms · %3$s</string>
-    <string name="nav_stop_row">•  %s</string>
     <string name="connection_counts">%1$s · %2$s · media %3$d ms</string>
     <plurals name="connection_calls">
         <item quantity="one">%d petición</item>
@@ -558,12 +558,20 @@
     <string name="nav_arrive_at">llegada %s</string>
     <string name="nav_off_route">fuera de la ruta</string>
     <string name="nav_no_location">sin ubicación: se guía por la hora</string>
-    <string name="nav_next_stop">Próxima</string>
-    <string name="nav_get_off">Bajada</string>
     <plurals name="nav_more_stops">
-        <item quantity="one">y %d parada más</item>
-        <item quantity="other">y %d paradas más</item>
+        <item quantity="one">%d parada más</item>
+        <item quantity="other">%d paradas más</item>
     </plurals>
+    <string name="nav_caption_next">Próxima parada</string>
+    <string name="nav_caption_board">Subes aquí</string>
+    <string name="nav_caption_previous">Anterior</string>
+    <string name="nav_caption_get_off_next">Próxima parada · bájate aquí</string>
+    <plurals name="nav_caption_get_off">
+        <item quantity="one">Bájate aquí · en %d parada</item>
+        <item quantity="other">Bájate aquí · en %d paradas</item>
+    </plurals>
+    <string name="settings_nav_3d">Mapa en 3D al navegar</string>
+    <string name="settings_nav_3d_detail">Inclina el mapa al empezar, para ver los edificios y lo que tienes delante.</string>
     <string name="nav_arrived">Has llegado</string>
     <string name="nav_redirected">%1$s sin anclajes: vamos a %2$s (%3$s)</string>
     <plurals name="nav_free_docks">

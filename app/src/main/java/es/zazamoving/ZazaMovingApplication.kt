@@ -2,6 +2,7 @@ package es.zazamoving
 
 import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.color.DynamicColors
 import es.zazamoving.data.MapFraming
@@ -29,10 +30,40 @@ class ZazaMovingApplication : Application() {
         container = AppContainer(this)
         startup = runBlocking { container.preferences.startup() }
         applyTheme(startup.mode)
+        registerActivityLifecycleCallbacks(IconWhenHidden())
     }
 
     fun rememberThemeColor(color: ThemeColor) {
         startup = startup.copy(color = color)
+    }
+
+    /**
+     * El icono de la app se cambia cuando no se ve ninguna pantalla suya. Al
+     * desactivar el icono con el que se abrió, Android cierra esa tarea: con la
+     * app delante, se cerraba de golpe al elegir un color. En segundo plano no
+     * se nota. También corrige el icono si no cuadra con el color guardado
+     * (p. ej. si se cerró la app antes de cambiarlo).
+     */
+    private inner class IconWhenHidden : ActivityLifecycleCallbacks {
+        private var started = 0
+
+        override fun onActivityStarted(activity: Activity) {
+            started++
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            started--
+            // Una actividad que se recrea (cambio de tema) se para y vuelve enseguida: no cuenta.
+            if (started > 0 || activity.isChangingConfigurations) return
+            val color = startup.color
+            Thread { LauncherIcon.apply(this@ZazaMovingApplication, color) }.start()
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
     /** Para que una actividad recreada (cambio de tema) vuelva al mismo encuadre. */

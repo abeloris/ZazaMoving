@@ -74,6 +74,7 @@ class SettingsFragment : Fragment() {
                 launch { viewModel.navKeepScreenOn.collect { _binding?.keepScreenOn?.toggle?.setCheckedQuietly(it, viewModel::setNavKeepScreenOn) } }
                 launch { viewModel.showPois.collect { _binding?.showPois?.toggle?.setCheckedQuietly(it, viewModel::setShowPois) } }
                 launch { viewModel.navHideTabs.collect { _binding?.hideTabs?.toggle?.setCheckedQuietly(it, viewModel::setNavHideTabs) } }
+                launch { viewModel.navTilt3d.collect { _binding?.navTilt3d?.toggle?.setCheckedQuietly(it, viewModel::setNavTilt3d) } }
                 launch {
                     viewModel.connectionDiagnostics.collect { on ->
                         val binding = _binding ?: return@collect

@@ -29,8 +29,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // Súbelo en cada versión. (La 1.0.0 usó 1 y 11–14, uno por arquitectura.)
-        versionCode = 16
-        versionName = "1.0.2"
+        versionCode = 17
+        versionName = "1.0.3"
 
         // Novedades que la app enseña una vez tras actualizar: las mismas de la
         // release (fastlane/…/changelogs/<versionCode>.txt), sin copiarlas a mano.

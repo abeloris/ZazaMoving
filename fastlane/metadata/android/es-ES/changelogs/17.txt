@@ -1,0 +1,6 @@
+Mapa más claro a cada zoom: más nombres de barrios, estaciones de tren y autobuses, ríos, puentes y túneles.
+Paradas de bus, tranvía y Bizi más limpias de lejos y con insignias de cerca.
+En ruta, las paradas se ven en el mapa y como en la pantalla del bus: la anterior, la próxima y dónde bajar.
+Nuevo ajuste: mapa en 3D al navegar. La brújula ya no cambia el 3D.
+Lejos de Zaragoza, el mapa ya no te lleva a tu ubicación todo el rato.
+El icono de «Fondo de pantalla» sigue los colores de tu móvil, y cambiar de tema ya no cierra la app.

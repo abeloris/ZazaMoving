@@ -196,10 +196,17 @@ class MapFragment : Fragment() {
 
         val chips = ModeChips(binding.modeChips) { mode, visible -> viewModel.setModeVisible(mode, visible) }
         binding.locate.setOnClickListener {
+            // Lejos de Zaragoza no hay mapa al que llevarte: se avisa y se puede seguir explorando.
+            viewModel.currentLocation?.let { here ->
+                if (!onMap(here)) {
+                    showOutsideHint()
+                    return@setOnClickListener
+                }
+            }
             if (journey?.navigating == true || headingMode) following = true
             followedLocation = null
             centreOnNextFix = true
-            if (journey?.navigating == true) navTiltPending = true
+            if (journey?.navigating == true) navTiltPending = viewModel.navTilt3d.value
             viewModel.currentLocation?.let { centreOn(it, LOCATE_ZOOM) }
             (activity as? MainActivity)?.requestLocation()
         }
@@ -334,8 +341,11 @@ class MapFragment : Fragment() {
                 }
                 launch {
                     viewModel.navProgress.collect {
+                        val changed = it?.legIndex != progress?.legIndex || it?.phase != progress?.phase || it?.upcomingStops != progress?.upcomingStops
                         progress = it
                         renderNavigation()
+                        // Sólo si cambia de parada o de tramo: no en cada lectura del GPS.
+                        if (changed) renderRoute()
                     }
                 }
                 launch {
@@ -552,10 +562,14 @@ class MapFragment : Fragment() {
 
     private fun renderCompassMode() = renderCompass(map?.cameraPosition?.bearing ?: 0.0)
 
-    /** Girado o inclinado: la brújula lo enseña y al tocarla vuelve al norte y a plano. */
+    /**
+     * Girado: la brújula lo enseña y al tocarla vuelve el norte arriba. La
+     * inclinación (3D) no cuenta: es aparte, con dos dedos o con el ajuste
+     * "Mapa en 3D al navegar"; la brújula nunca la toca (lo eligió el usuario).
+     */
     private fun isRotated(): Boolean {
         val camera = map?.cameraPosition ?: return false
-        return abs(((camera.bearing + 180) % 360 + 360) % 360 - 180) > NORTH_TOLERANCE_DEGREES || camera.tilt > TILT_TOLERANCE_DEGREES
+        return abs(((camera.bearing + 180) % 360 + 360) % 360 - 180) > NORTH_TOLERANCE_DEGREES
     }
 
     // --- Brújula del móvil ---
@@ -575,7 +589,7 @@ class MapFragment : Fragment() {
     /**
      * Como en Organic Maps: con el mapa girado o orientado, vuelve el norte
      * arriba; con el norte arriba, el mapa pasa a girar con el móvil y a
-     * seguir la posición.
+     * seguir la posición. Sólo orienta: la inclinación se queda como esté.
      */
     private fun onCompassTapped() {
         val map = map ?: return
@@ -583,7 +597,7 @@ class MapFragment : Fragment() {
             val wasHeading = headingMode
             headingByNavigation = false
             setHeadingMode(false)
-            map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(map.cameraPosition).bearing(0.0).tilt(0.0).build()), COMPASS_ANIMATION_MS)
+            map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(map.cameraPosition).bearing(0.0).build()), COMPASS_ANIMATION_MS)
             if (wasHeading) showHint(getString(R.string.map_heading_off), R.drawable.ic_compass)
             return
         }
@@ -669,7 +683,8 @@ class MapFragment : Fragment() {
         val camera = map.cameraPosition
         val builder = CameraPosition.Builder(camera)
         val location = lastState?.location
-        val followed = location?.takeIf { following && (headingMode || journey?.navigating == true) }
+        // Fuera del mapa no se sigue la posición: la cámara iría y volvería a Zaragoza sin parar.
+        val followed = location?.takeIf { following && (headingMode || journey?.navigating == true) && onMap(it) }
         val follow = followed != null
         if (followed != null) {
             builder.target(LatLng(followed.latitude, followed.longitude))
@@ -680,14 +695,17 @@ class MapFragment : Fragment() {
         // Navegando, el mapa se inclina una vez (al empezar o al volver a tu ubicación); si lo pones plano, se queda plano.
         if (navTiltPending && follow && journey?.navigating == true) {
             navTiltPending = false
-            if (camera.tilt < NAV_TILT) builder.tilt(NAV_TILT)
+            if (camera.tilt < NAV_TILT) {
+                builder.tilt(NAV_TILT)
+                tiltedByNavigation = true
+            }
         }
         map.easeCamera(CameraUpdateFactory.newCameraPosition(builder.build()), TRACK_ANIMATION_MS)
     }
 
     private fun cameraLimits(map: MapLibreMap, widthPx: Int, heightPx: Int): CameraLimits {
         val density = resources.displayMetrics.density.toDouble()
-        return ScreenBounds.limits(MapStyleLoader.TILES_AREA, widthPx / density, heightPx / density, map.cameraPosition.zoom, MIN_ZOOM)
+        return ScreenBounds.limits(MapStyleLoader.TILES_AREA, widthPx / density, heightPx / density, map.cameraPosition.zoom, MIN_ZOOM, EDGE_OVERSCROLL)
     }
 
     /** Centra el mapa en una parada y abre su ficha (desde lista o favoritos). */
@@ -821,7 +839,7 @@ class MapFragment : Fragment() {
         }
         if (centreOnNextFix && state.location != null) {
             centreOnNextFix = false
-            centreOn(state.location, LOCATE_ZOOM)
+            if (onMap(state.location)) centreOn(state.location, LOCATE_ZOOM) else showOutsideHint()
         }
         pendingFocus?.let { if (state.allStops.isNotEmpty()) focusStop(it) }
         // Los anclajes y bicis de la tarjeta de navegación cambian con cada refresco de Bizi.
@@ -993,9 +1011,16 @@ class MapFragment : Fragment() {
         val binding = _binding ?: return
         val shown = journey
         val covered = picked != null || line != null
-        style?.let { RouteLayers.render(it, requireContext(), shown?.journey?.takeIf { line == null }) }
+        renderRoute()
         binding.journeyCard.showAnimated(shown != null && !covered)
         binding.journeyCard.post { updateMapPadding() }
+    }
+
+    /** La ruta en el mapa; navegando, con lo ya recorrido apagado y la próxima parada marcada. */
+    private fun renderRoute() {
+        val loaded = style ?: return
+        val shown = journey
+        RouteLayers.render(loaded, requireContext(), shown?.journey?.takeIf { line == null }, progress?.takeIf { shown?.navigating == true })
     }
 
     private var appliedBottomPadding = 0
@@ -1045,12 +1070,16 @@ class MapFragment : Fragment() {
     /** Inclinar el mapa la próxima vez que la cámara siga tu posición navegando. */
     private var navTiltPending = false
 
+    /** La inclinación actual la puso la navegación (ajuste "Mapa en 3D al navegar"), no un gesto. */
+    private var tiltedByNavigation = false
+
     private fun onNavigatingChanged(was: Boolean, now: Boolean) {
         if (was == now) return
         if (now) {
             following = true
             followedLocation = null
-            navTiltPending = true
+            // Inclinado sólo si se eligió en ajustes ("Mapa en 3D al navegar").
+            navTiltPending = viewModel.navTilt3d.value
             if (!headingMode && heading.available) {
                 headingByNavigation = true
                 setHeadingMode(true)
@@ -1059,7 +1088,10 @@ class MapFragment : Fragment() {
         } else {
             navTiltPending = false
             val map = map ?: return
-            val flat = CameraPosition.Builder(map.cameraPosition).tilt(0.0)
+            // Al terminar, plano sólo si lo inclinó la navegación (ajuste 3D); si lo inclinaste tú, se queda.
+            val flat = CameraPosition.Builder(map.cameraPosition)
+            if (tiltedByNavigation) flat.tilt(0.0)
+            tiltedByNavigation = false
             if (headingByNavigation) {
                 headingByNavigation = false
                 setHeadingMode(false)
@@ -1088,7 +1120,7 @@ class MapFragment : Fragment() {
         }
         following = true
         followedLocation = null
-        viewModel.currentLocation?.let { centreOn(it, NAV_ZOOM) }
+        viewModel.currentLocation?.takeIf { onMap(it) }?.let { centreOn(it, NAV_ZOOM) }
     }
 
     /** Navegando: qué toca ahora, con las paradas que faltan si se va en bus o tranvía. */
@@ -1279,6 +1311,11 @@ class MapFragment : Fragment() {
         map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(position.latitude, position.longitude), zoom), PLACE_ANIMATION_MS)
     }
 
+    /** Si la posición cae dentro del mapa (fuera no hay teselas ni paradas). */
+    private fun onMap(position: Coordinates): Boolean = position in MapStyleLoader.TILES_AREA
+
+    private fun showOutsideHint() = showHint(getString(R.string.locate_outside), R.drawable.ic_my_location)
+
     // MapView necesita que se le reenvíe el ciclo de vida.
     override fun onStart() {
         super.onStart()
@@ -1330,6 +1367,9 @@ class MapFragment : Fragment() {
     private companion object {
         /** Suelo del zoom mínimo; el real es el que hace que Zaragoza llene la pantalla (ver ScreenBounds). */
         const val MIN_ZOOM = 10.5
+
+        /** Fracción de la pantalla que puede quedar fuera de Zaragoza, para explorar las esquinas. */
+        const val EDGE_OVERSCROLL = 0.3
         const val PLACE_ANIMATION_MS = 450
 
         /** A cuántos dp del centro de la pantalla se considera que el mapa está "en tu sitio". */
@@ -1356,7 +1396,6 @@ class MapFragment : Fragment() {
         /** Inclinación del mapa navegando, y la máxima a mano (grados; 60 es el tope de MapLibre en Android). */
         const val NAV_TILT = 50.0
         const val MAX_TILT = 60.0
-        const val TILT_TOLERANCE_DEGREES = 3.0
 
         /** Rendimiento: 3D a partir de 8° de inclinación; menos detalle lejano desde 30°; precarga 2 niveles. */
         const val BUILDINGS_3D_TILT = 8.0
