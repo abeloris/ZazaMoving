@@ -426,6 +426,37 @@
                     android:paddingHorizontal="20dp"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <!-- Sólo en las versiones de GitHub (BuildConfig.UPDATES_REPO). -->
+                <LinearLayout
+                    android:id="@+id/updates_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.divider.MaterialDivider
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:dividerColor="?attr/colorSurfaceContainerHighest" />
+
+                    <es.zazamoving.ui.settings.SettingSwitch
+                        android:id="@+id/auto_updates"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:settingTitle="@string/settings_updates_title"
+                        app:settingSummary="@string/settings_updates_summary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/check_updates"
+                        style="@style/Widget.Material3Expressive.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="20dp"
+                        android:layout_marginBottom="4dp"
+                        android:text="@string/settings_updates_check"
+                        app:icon="@drawable/ic_download" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>

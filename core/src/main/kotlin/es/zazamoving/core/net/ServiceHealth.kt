@@ -17,6 +17,7 @@ enum class Service(val host: String) {
     TRANSITOUS("api.transitous.org"),
     PHOTON("photon.komoot.io"),
     NOMINATIM("nominatim.openstreetmap.org"),
+    GITHUB("api.github.com"),
     OTHER(""),
     ;
 
@@ -33,6 +34,7 @@ enum class Service(val host: String) {
                 TRANSITOUS.host -> TRANSITOUS
                 PHOTON.host -> PHOTON
                 NOMINATIM.host -> NOMINATIM
+                GITHUB.host -> GITHUB
                 "www.zaragoza.es", "zaragoza.es" -> when {
                     "estacion-bicicleta" in path -> PORTAL_BIZI
                     "parada-tranvia" in path -> PORTAL_TRAM

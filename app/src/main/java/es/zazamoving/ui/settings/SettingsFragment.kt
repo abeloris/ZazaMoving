@@ -12,6 +12,8 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -22,6 +24,8 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import es.zazamoving.R
+import es.zazamoving.appContainer
+import es.zazamoving.core.Outcome
 import es.zazamoving.core.journey.PlanOptions
 import es.zazamoving.core.journey.WalkingPace
 import es.zazamoving.core.navigation.BiziPass
@@ -30,6 +34,7 @@ import es.zazamoving.data.ThemeMode
 import es.zazamoving.databinding.FragmentSettingsBinding
 import es.zazamoving.ui.MainViewModel
 import es.zazamoving.ui.common.TRANSITOUS_SOURCES_URL
+import es.zazamoving.ui.common.UpdateSheet
 import es.zazamoving.ui.common.openUrl
 import es.zazamoving.ui.common.setCheckedQuietly
 import es.zazamoving.ui.connection.ConnectionSheetFragment
@@ -68,6 +73,7 @@ class SettingsFragment : Fragment() {
             (activity as? androidx.appcompat.app.AppCompatActivity)?.let { es.zazamoving.ui.common.WhatsNew.show(it) }
         }
         binding.openDiagnostics.setOnClickListener { ConnectionSheetFragment.show(parentFragmentManager) }
+        setUpUpdates()
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.themeMode.collect(::renderTheme) }
@@ -89,6 +95,45 @@ class SettingsFragment : Fragment() {
                 launch {
                     viewModel.placesAsButtons.collect { asButtons ->
                         _binding?.placesAsButtons?.toggle?.setCheckedQuietly(asButtons, viewModel::setPlacesAsButtons)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Buscar actualizaciones: sólo en las versiones de GitHub. */
+    private fun setUpUpdates() {
+        val updater = requireContext().appContainer.updater
+        val preferences = requireContext().appContainer.preferences
+        binding.updatesGroup.isVisible = updater.enabled
+        if (!updater.enabled) return
+        binding.checkUpdates.setOnClickListener { button ->
+            val activity = activity as? AppCompatActivity ?: return@setOnClickListener
+            button.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val outcome = updater.check()
+                _binding?.checkUpdates?.isEnabled = true
+                val found = (outcome as? Outcome.Success)?.value
+                when {
+                    found != null -> UpdateSheet.show(activity, found, updater)
+                    outcome is Outcome.Success -> Toast.makeText(activity, R.string.update_up_to_date, Toast.LENGTH_SHORT).show()
+                    else -> Toast.makeText(activity, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    preferences.autoUpdates.collect { on ->
+                        _binding?.autoUpdates?.toggle?.setCheckedQuietly(on) { value ->
+                            viewLifecycleOwner.lifecycleScope.launch { preferences.setAutoUpdates(value) }
+                        }
+                    }
+                }
+                launch {
+                    updater.available.collect { release ->
+                        _binding?.checkUpdates?.text = release?.let { getString(R.string.settings_updates_available, it.version) }
+                            ?: getString(R.string.settings_updates_check)
                     }
                 }
             }

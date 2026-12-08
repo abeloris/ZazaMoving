@@ -760,4 +760,24 @@
     <string name="whats_new_version">Versión %1$s</string>
     <string name="whats_new_ok">Entendido</string>
     <string name="whats_new_history">Versiones anteriores</string>
+
+    <string name="update_title">Hay una versión nueva</string>
+    <string name="update_version">Versión %1$s · %2$s</string>
+    <string name="update_no_notes">Mejoras y arreglos.</string>
+    <string name="update_permission_hint">Android te pedirá permiso para instalar desde ZazaMoving. Solo hace falta la primera vez.</string>
+    <string name="update_later">Ahora no</string>
+    <string name="update_now">Actualizar</string>
+    <string name="update_retry">Reintentar</string>
+    <string name="update_downloading">Descargando… %1$d %%</string>
+    <string name="update_installing">Instalando…</string>
+    <string name="update_failed_download">No se pudo descargar. Prueba más tarde: la app sigue funcionando igual.</string>
+    <string name="update_failed_not_ours">La descarga no es una versión de ZazaMoving válida, así que no se instala.</string>
+    <string name="update_failed_install">Android no pudo instalarla. Prueba más tarde.</string>
+    <string name="update_up_to_date">Tienes la última versión</string>
+    <string name="update_check_failed">No se pudo comprobar. Prueba más tarde.</string>
+    <string name="settings_updates_title">Buscar actualizaciones</string>
+    <string name="settings_updates_summary">Una vez al día, en GitHub</string>
+    <string name="settings_updates_check">Buscar ahora</string>
+    <string name="settings_updates_available">Actualizar a la %1$s</string>
+    <string name="service_github">Actualizaciones · GitHub</string>
 </resources>

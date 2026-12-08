@@ -187,6 +187,7 @@ class ConnectionSheetFragment : BottomSheetDialogFragment() {
             Service.TRANSITOUS -> R.string.service_transitous
             Service.PHOTON -> R.string.service_photon
             Service.NOMINATIM -> R.string.service_nominatim
+            Service.GITHUB -> R.string.service_github
             Service.OTHER -> R.string.service_other
         }
 

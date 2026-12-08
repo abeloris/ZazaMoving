@@ -29,8 +29,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // Súbelo en cada versión. (La 1.0.0 usó 1 y 11–14, uno por arquitectura.)
-        versionCode = 18
-        versionName = "1.0.4"
+        versionCode = 19
+        versionName = "1.0.5"
 
         // Novedades que la app enseña una vez tras actualizar: las mismas de la
         // release (fastlane/…/changelogs/<versionCode>.txt), sin copiarlas a mano.
@@ -44,7 +44,7 @@ android {
         // novedades: de la más nueva a la más vieja, separadas por una línea en
         // blanco y con el nombre de la versión en la primera línea. Al subir de
         // versión, añade aquí la que se deja atrás (11–14 repetían la 1.0.0).
-        val pastVersions = listOf(17 to "1.0.3", 16 to "1.0.2", 15 to "1.0.1", 1 to "1.0.0")
+        val pastVersions = listOf(18 to "1.0.4", 17 to "1.0.3", 16 to "1.0.2", 15 to "1.0.1", 1 to "1.0.0")
         val history = pastVersions.filter { (code, _) -> code < (versionCode ?: 0) }.mapNotNull { (code, name) ->
             rootProject.file("fastlane/metadata/android/es-ES/changelogs/$code.txt")
                 .takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
@@ -70,6 +70,12 @@ android {
             ?: (project.findProperty("zazamoving.contact") as String?)
             ?: ""
         buildConfigField("String", "CONTACT", "\"${contact.trim()}\"")
+
+        // Repo de GitHub (owner/repo) para buscar versiones nuevas. Sólo lo pone
+        // release.yml con GITHUB_REPOSITORY: vacío, la app no tiene actualizador.
+        val updatesRepo = (project.findProperty("zazamoving.updates") as String?).orEmpty().trim()
+            .takeIf { Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+").matches(it) }.orEmpty()
+        buildConfigField("String", "UPDATES_REPO", "\"$updatesRepo\"")
     }
 
     buildFeatures {

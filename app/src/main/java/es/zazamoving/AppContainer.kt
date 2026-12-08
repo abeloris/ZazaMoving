@@ -11,6 +11,7 @@ import es.zazamoving.core.streets.StreetGraph
 import es.zazamoving.core.transport.TramStop
 import es.zazamoving.data.AlertsRepository
 import es.zazamoving.data.AppPreferences
+import es.zazamoving.data.AppUpdater
 import es.zazamoving.data.ArrivalsRepository
 import es.zazamoving.data.LineRouteRepository
 import es.zazamoving.data.PoiRepository
@@ -58,6 +59,8 @@ class AppContainer(private val context: Context) {
     private val zaragoza by lazy { ZaragozaRemoteSource(httpClient) }
 
     val preferences by lazy { AppPreferences(context.settingsDataStore) }
+
+    val updater by lazy { AppUpdater(context, httpClient, preferences) }
 
     val stopRepository by lazy { StopRepository(zaragoza, database.stopDao(), preferences) }
 

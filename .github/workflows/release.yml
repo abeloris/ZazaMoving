@@ -48,7 +48,8 @@ jobs:
           ZAZAMOVING_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ZAZAMOVING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           ZAZAMOVING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :core:test :app:assembleRelease
+        # Con el nombre de esta repo, la app busca aquí sus versiones nuevas.
+        run: ./gradlew --no-daemon :core:test :app:assembleRelease -Pzazamoving.updates="$GITHUB_REPOSITORY"
 
       - name: APK y novedades
         run: |

@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -39,9 +40,11 @@ import es.zazamoving.applyChosenColor
 import es.zazamoving.core.alerts.Alerts
 import es.zazamoving.core.places.SavedPlace
 import es.zazamoving.core.transport.Freshness
+import es.zazamoving.data.UpdateState
 import es.zazamoving.databinding.ActivityMainBinding
 import es.zazamoving.navigation.NavigationStatus
 import es.zazamoving.ui.alerts.AlertsFragment
+import es.zazamoving.ui.common.UpdateSheet
 import es.zazamoving.ui.common.WhatsNew
 import es.zazamoving.ui.favourites.FavouritesFragment
 import es.zazamoving.ui.journey.JourneyFragment
@@ -110,9 +113,15 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null && !importFrom(intent)) openSharedFrom(intent)
         endNavigationFrom(intent)
         onBackPressedDispatcher.addCallback(this, navigatingBack)
-        // Tras actualizar, una vez: las novedades (no sobre la pantalla de bloqueo).
+        // Tras actualizar, una vez: las novedades. Si no, una vez al día, si hay versión nueva.
+        // Nunca sobre la pantalla de bloqueo ni interrumpiendo una navegación.
         if (savedInstanceState == null) {
-            lifecycleScope.launch { if (!_lockScreen.value) WhatsNew.showIfUpdated(this@MainActivity, appContainer.preferences) }
+            lifecycleScope.launch {
+                if (_lockScreen.value || WhatsNew.showIfUpdated(this@MainActivity, appContainer.preferences)) return@launch
+                val release = appContainer.updater.checkIfDue() ?: return@launch
+                if (_lockScreen.value || viewModel.shownJourney.value?.navigating == true || isFinishing || isDestroyed) return@launch
+                UpdateSheet.show(this@MainActivity, release, appContainer.updater)
+            }
         }
 
         binding.bottomNavigation.setOnItemSelectedListener { item ->
@@ -189,6 +198,19 @@ class MainActivity : AppCompatActivity() {
                                 setContentDescriptionQuantityStringsResource(R.plurals.alerts_new_badge)
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Android pide confirmar la instalación de una versión nueva: su ventana, con la app a la vista.
+        if (appContainer.updater.enabled) {
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    combine(appContainer.updater.state, lockScreen) { state, locked -> state.takeUnless { locked } }.collect { state ->
+                        if (state !is UpdateState.Confirm) return@collect
+                        val opened = runCatching { startActivity(state.intent) }.isSuccess
+                        if (opened) appContainer.updater.confirmShown() else appContainer.updater.onInstallStatus(PackageInstaller.STATUS_FAILURE, null)
                     }
                 }
             }

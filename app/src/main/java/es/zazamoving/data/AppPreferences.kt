@@ -215,6 +215,20 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun setWhatsNewSeen(versionCode: Int) = set(WHATS_NEW_SEEN, versionCode)
 
+    /** Buscar versiones nuevas al abrir la app (una vez al día). */
+    val autoUpdates: Flow<Boolean> = flag(AUTO_UPDATES, default = true)
+
+    suspend fun setAutoUpdates(value: Boolean) = set(AUTO_UPDATES, value)
+
+    suspend fun updateCheckedAt(): Long = store.data.first()[UPDATE_CHECKED_AT] ?: 0L
+
+    suspend fun setUpdateCheckedAt(millis: Long) = set(UPDATE_CHECKED_AT, millis)
+
+    /** Versión a la que se dijo "Ahora no": no se vuelve a ofrecer sola. */
+    suspend fun updateDismissed(): String? = store.data.first()[UPDATE_DISMISSED]
+
+    suspend fun setUpdateDismissed(version: String) = set(UPDATE_DISMISSED, version)
+
     /** Lugares guardados, en el orden en que se crearon. */
     val savedPlaces: Flow<List<SavedPlace>> = store.data.map { SavedPlaceCodec.decode(it[SAVED_PLACES]) }
 
@@ -316,5 +330,8 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         val NAV_HIDE_TABS = booleanPreferencesKey("nav_hide_tabs")
         val NAV_TILT_3D = booleanPreferencesKey("nav_tilt_3d")
         val SHOW_POIS = booleanPreferencesKey("show_pois")
+        val AUTO_UPDATES = booleanPreferencesKey("auto_updates")
+        val UPDATE_CHECKED_AT = longPreferencesKey("update_checked_at")
+        val UPDATE_DISMISSED = stringPreferencesKey("update_dismissed")
     }
 }

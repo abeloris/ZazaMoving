@@ -13,6 +13,8 @@ rastreadores.
 
 Descarga `ZazaMoving-<versión>.apk` de la última
 [release](../../releases/latest). Funciona en Android 8 o posterior.
+Después, la app avisa de cada versión nueva (lo mira en las releases de
+GitHub una vez al día; se puede desactivar en Ajustes) y la instala con un toque.
 
 ## Privacidad
 

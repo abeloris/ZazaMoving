@@ -24,18 +24,20 @@ object WhatsNew {
     /** Un respiro tras abrir la app, para que la hoja no salte de golpe. */
     private const val SHOW_DELAY_MS = 900L
 
-    suspend fun showIfUpdated(activity: AppCompatActivity, preferences: AppPreferences) {
+    /** `true` si se enseñó la hoja. */
+    suspend fun showIfUpdated(activity: AppCompatActivity, preferences: AppPreferences): Boolean {
         val current = BuildConfig.VERSION_CODE
         val seen = preferences.whatsNewSeen()
-        if (seen >= current) return
+        if (seen >= current) return false
         preferences.setWhatsNewSeen(current)
         // Recién instalada (no actualizada): nada que contar.
         val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
-        if (seen == 0 && info.firstInstallTime == info.lastUpdateTime) return
-        if (items(BuildConfig.WHATS_NEW).isEmpty()) return
+        if (seen == 0 && info.firstInstallTime == info.lastUpdateTime) return false
+        if (items(BuildConfig.WHATS_NEW).isEmpty()) return false
         delay(SHOW_DELAY_MS)
-        if (activity.isFinishing || activity.isDestroyed) return
+        if (activity.isFinishing || activity.isDestroyed) return false
         show(activity)
+        return true
     }
 
     /** Líneas de un changelog, sin viñetas ni líneas vacías. */

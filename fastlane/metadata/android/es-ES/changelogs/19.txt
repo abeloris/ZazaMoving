@@ -1,0 +1,1 @@
+La app te avisa cuando hay una versión nueva y la instala con un toque. Se puede desactivar en Ajustes.
