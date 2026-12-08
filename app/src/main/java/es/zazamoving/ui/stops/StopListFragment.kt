@@ -35,10 +35,7 @@ import kotlinx.coroutines.launch
 
 /**
  * "Cerca": búsqueda por nombre, número o línea; sin texto, las más cercanas.
- *
- * Se cargan [PAGE] filas y, al llegar abajo, otras tantas, hasta el final.
- * La lista se prepara fuera del hilo principal, y la posición sólo la
- * reordena si te has movido de verdad (el GPS manda una cada pocos segundos).
+ * Pagina de [PAGE] en [PAGE] y sólo reordena si te has movido de verdad.
  */
 class StopListFragment : Fragment() {
 

@@ -26,19 +26,27 @@
             android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- Bizi / Bus / Tranvía: grupo de botones conectados (ModeToggles). -->
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/mode_toggles"
-        style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
+    <!-- Bizi / Bus / Tranvía: chips de filtro suaves (ModeToggles); se desplazan si no caben. -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="10dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/mode_toggles"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="8dp"
+            app:singleLine="true" />
+    </HorizontalScrollView>
 
     <TextView
         android:id="@+id/header"
         style="@style/Widget.ZazaMoving.ListHeader"
-        android:paddingTop="12dp" />
+        android:paddingTop="16dp" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipe"
@@ -57,17 +65,21 @@
                 android:clipToPadding="false"
                 android:paddingBottom="16dp" />
 
+            <!-- Sin paradas: icono suave y el motivo, centrados. -->
             <TextView
                 android:id="@+id/empty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:drawablePadding="16dp"
                 android:gravity="center"
                 android:padding="32dp"
                 android:text="@string/list_empty"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone" />
+                android:visibility="gone"
+                app:drawableTopCompat="@drawable/ic_location_searching"
+                app:drawableTint="?attr/colorOutline" />
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </LinearLayout>

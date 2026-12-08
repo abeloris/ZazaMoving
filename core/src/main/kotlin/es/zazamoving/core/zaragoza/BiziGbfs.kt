@@ -7,10 +7,10 @@ import es.zazamoving.core.lenientJson
 import es.zazamoving.core.transport.BiziStation
 import es.zazamoving.core.transport.StopKey
 import es.zazamoving.core.transport.TransportMode
-import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.serialization.Serializable
 
 /**
  * Feed GBFS oficial de Bizi (el del operador, PBSC), el mismo que usa

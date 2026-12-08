@@ -7,14 +7,12 @@ import es.zazamoving.core.geocode.PoiDetails
 import es.zazamoving.core.geocode.Pois
 import es.zazamoving.data.network.getText
 import es.zazamoving.data.network.logIfUnreadable
-import okhttp3.OkHttpClient
 import kotlin.math.floor
+import okhttp3.OkHttpClient
 
 /**
- * Comercios y sitios de OpenStreetMap para enseñarlos, discretos, con mucho
- * zoom. Se piden por celdas de ~300 m (al parar el mapa, nunca mientras se
- * mueve) y se guardan en memoria: volver a una zona no vuelve a la red. Los
- * detalles (horario, teléfono) sólo al tocar uno.
+ * Comercios de OpenStreetMap para el mapa de cerca, por celdas de ~300 m pedidas al
+ * parar el mapa y guardadas en memoria. Los detalles, sólo al tocar uno.
  */
 class PoiRepository(private val client: OkHttpClient) {
 

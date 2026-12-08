@@ -1,16 +1,14 @@
 package es.zazamoving.ui.stops
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.color.MaterialColors
 import es.zazamoving.R
-import es.zazamoving.core.transport.BiziAvailability
 import es.zazamoving.core.transport.BiziStation
 import es.zazamoving.core.transport.TramStop
 import es.zazamoving.databinding.ItemStopBinding
@@ -19,7 +17,6 @@ import es.zazamoving.ui.common.ModeStyle
 import es.zazamoving.ui.common.Texts
 import es.zazamoving.ui.common.dp
 import es.zazamoving.ui.common.groupedBackground
-import com.google.android.material.color.MaterialColors
 import com.google.android.material.R as MR
 
 /**
@@ -63,16 +60,7 @@ class StopAdapter(
         val context = holder.itemView.context
         val stop = item.stop
         with(holder.binding) {
-            val tint = if (stop is BiziStation) {
-                ModeStyle.availability(if (item.riding) BiziAvailability.forDocks(stop) else BiziAvailability.forBikes(stop))
-            } else {
-                ModeStyle.color(stop.mode)
-            }
-            modeBadge.setImageResource(ModeStyle.icon(stop.mode))
-            val badgeColor = ContextCompat.getColor(context, tint)
-            modeBadge.backgroundTintList = ColorStateList.valueOf(badgeColor)
-            modeBadge.imageTintList = ColorStateList.valueOf(Color.WHITE)
-            modeBadge.contentDescription = context.getString(ModeStyle.label(stop.mode))
+            ModeStyle.paintBadge(modeBadge, stop, item.riding)
             title.text = stop.name
             val next = item.next
             subtitle.text = if (stop is BiziStation && item.riding && stop.inService) {
@@ -83,6 +71,7 @@ class StopAdapter(
                 Texts.summary(context, stop)
             }
             distance.text = Texts.distance(context, item.distanceMeters).orEmpty()
+            distance.isVisible = distance.text.isNotEmpty()
             favourite.isVisible = onFavourite != null
             favourite.setImageResource(if (item.favourite) R.drawable.ic_star else R.drawable.ic_star_border)
             favourite.imageTintList = ColorStateList.valueOf(

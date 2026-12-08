@@ -1,6 +1,8 @@
 package es.zazamoving.ui.map
 
+import android.content.res.ColorStateList
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import es.zazamoving.R
 import es.zazamoving.core.journey.LegMode
@@ -20,6 +22,10 @@ object NavigationCard {
         data object LeaveBike : BoardAction
     }
 
+    /**
+     * Navegando: llegada arriba, qué toca en grande y el botón de subir/dejar la bici a
+     * lo ancho; "Terminar" pequeño y con pregunta (no sale con el móvil bloqueado).
+     */
     fun render(
         binding: FragmentMapBinding,
         shown: ShownJourney?,
@@ -27,14 +33,23 @@ object NavigationCard {
         bizi: Map<String, BiziStation>,
         extras: NavExtras,
         action: BoardAction?,
+        locked: Boolean,
     ) {
         val navigating = shown?.navigating == true
-        binding.journeyNavigate.setText(if (navigating) R.string.nav_stop else R.string.nav_start)
-        binding.journeyNavigate.setIconResource(if (navigating) R.drawable.ic_close else R.drawable.ic_navigation)
+        binding.journeyNavigate.isVisible = !navigating
+        binding.journeySpacer.isVisible = navigating
+        binding.journeyEnd.isVisible = navigating && !locked
+        binding.journeyClose.isVisible = !navigating && !locked
+        binding.journeyChips.isVisible = !navigating
         binding.navSection.isVisible = navigating && now != null
         renderTimer(binding, extras.onboard?.takeIf { navigating && it.mode == LegMode.BIZI }?.sinceMillis, null)
         if (shown == null || !navigating || now == null) return
-        val text = NavTexts.describe(binding.root.context, shown, now, bizi, extras) ?: return
+        val context = binding.root.context
+        val text = NavTexts.describe(context, shown, now, bizi, extras) ?: return
+        binding.journeyDuration.text = NavTexts.arrival(context, text)
+        binding.journeyTimes.text = NavTexts.remaining(context, text, extras.nowMillis)
+        binding.navMode.setImageResource(JourneyViews.icon(text.mode))
+        binding.navMode.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, JourneyViews.color(text.mode)))
         binding.navInstruction.text = text.instruction
         binding.navDetail.text = text.details.joinToString(" · ")
         renderTimer(binding, extras.onboard?.takeIf { it.mode == LegMode.BIZI }?.sinceMillis, text.biziCost)

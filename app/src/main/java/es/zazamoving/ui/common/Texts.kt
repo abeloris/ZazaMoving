@@ -6,13 +6,13 @@ import es.zazamoving.core.DataError
 import es.zazamoving.core.NoLiveTimesReason
 import es.zazamoving.core.net.Feature
 import es.zazamoving.core.transport.ArrivalEstimate
-import es.zazamoving.core.transport.TransportMode
 import es.zazamoving.core.transport.BiziStation
 import es.zazamoving.core.transport.BusStop
 import es.zazamoving.core.transport.Stop
 import es.zazamoving.core.transport.StopArrivals
 import es.zazamoving.core.transport.TramDirection
 import es.zazamoving.core.transport.TramStop
+import es.zazamoving.core.transport.TransportMode
 import kotlin.math.roundToInt
 
 /** Única capa que convierte errores y datos en frases. */
@@ -151,6 +151,7 @@ object Texts {
             null -> null
         }
         val joined = times.joinToString(context.getString(R.string.tram_times_join))
+            .let { if (arrivals.source.isSchedule) context.getString(R.string.tram_times_scheduled, it) else it }
         return towards?.let { context.getString(R.string.tram_next_direction, it, joined) } ?: joined
     }
 

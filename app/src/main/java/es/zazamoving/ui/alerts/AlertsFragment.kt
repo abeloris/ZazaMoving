@@ -17,26 +17,26 @@ import es.zazamoving.appContainer
 import es.zazamoving.core.alerts.AlertSource
 import es.zazamoving.core.alerts.Alerts
 import es.zazamoving.core.alerts.ServiceAlert
+import es.zazamoving.core.transport.BusStop
+import es.zazamoving.core.transport.TramStop
 import es.zazamoving.data.AlertsState
 import es.zazamoving.databinding.FragmentAlertsBinding
 import es.zazamoving.ui.MainViewModel
 import es.zazamoving.ui.StopsUiState
 import es.zazamoving.ui.common.Texts
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.util.Date
-import es.zazamoving.core.transport.BusStop
-import es.zazamoving.core.transport.TramStop
 
 /**
  * Avisos de servicio en dos tarjetas: incidencias del tranvía (en directo) y
@@ -126,7 +126,10 @@ class AlertsFragment : Fragment() {
         val rows = mutableListOf<AlertRow>(AlertRow.Title(context.getString(R.string.nav_alerts)))
 
         fun section(source: AlertSource, title: Int, empty: Int, items: List<AlertRow.Item>) {
-            rows += AlertRow.Header(source, context.getString(title), status(context, alerts, source))
+            // "3 avisos · Actualizado a las 17:20": cuántos de un vistazo.
+            val count = items.size.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.alerts_count, it, it) }
+            val status = listOfNotNull(count, status(context, alerts, source).takeIf { it.isNotEmpty() }).joinToString(" · ")
+            rows += AlertRow.Header(source, context.getString(title), status)
             when {
                 items.isNotEmpty() -> rows += items
                 alerts.snapshot.fetchedAt[source] != null ->
@@ -150,24 +153,20 @@ class AlertsFragment : Fragment() {
         return rows
     }
 
-    /** "Actualizado a las 17:20", con el error corto si la última lectura falló. */
+    /**
+     * "Actualizado a las 17:20", con el error corto si la última lectura falló.
+     * De dónde salen los avisos se ve al abrir uno (y en "Diagnóstico de conexión").
+     */
     private fun status(context: Context, alerts: AlertsState, source: AlertSource): String {
         val fetched = alerts.snapshot.fetchedAt[source]
         val error = alerts.errors[source]
         val time = fetched?.let { DateFormat.getTimeFormat(context).format(Date(it)) }
-        val sourceName = context.getString(
-            when (source) {
-                AlertSource.TRAM -> R.string.alerts_source_tram
-                AlertSource.BUS -> R.string.alerts_source_bus
-            },
-        )
-        val state = when {
+        return when {
             time != null && error != null -> context.getString(R.string.alerts_updated_error, time, Texts.shortError(context, error))
             time != null -> context.getString(R.string.alerts_updated, time)
             error != null -> Texts.shortError(context, error)
-            else -> null
+            else -> ""
         }
-        return listOfNotNull(sourceName, state).joinToString("\n")
     }
 
     override fun onDestroyView() {

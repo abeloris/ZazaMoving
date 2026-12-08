@@ -77,12 +77,10 @@ sealed interface NavEvent {
 }
 
 /**
- * El modo navegación: con cada posición (y cada pocos segundos) mira por
- * dónde va el viaje y actualiza la notificación. Con "He cogido la bici" o
- * "Estoy en el bus/tranvía" se pasa al modo de ese vehículo: con la bici,
- * anclajes libres en el mapa, cronómetro con avisos antes de que cobre y,
- * llegando, otra estación si la de destino se llena; en bus o tranvía, la
- * hora de bajada sale de cuándo se subió de verdad.
+ * Navegación: con cada posición (o cada pocos segundos) calcula por dónde va el
+ * viaje y actualiza la notificación. "He cogido la bici" / "Estoy en el bus" pasan
+ * al modo de ese vehículo: cronómetro y estación alternativa en Bizi, bajada
+ * calculada desde la subida real en bus y tranvía.
  */
 class NavigationController(
     private val application: Application,
@@ -129,8 +127,9 @@ class NavigationController(
     private var getOffWarnedLeg = -1
 
     init {
-        // "Terminar" desde la notificación.
-        scope.launch { NavigationStatus.stopRequests.collect { journey()?.let { setJourney(it.copy(navigating = false)) }; stop() } }
+        // "Estoy en el bus" / "He cogido la bici" / "He dejado la bici" desde la notificación
+        // (sin desbloquear, como el botón de la tarjeta). "Terminar" va por la app, que lo confirma.
+        scope.launch { NavigationStatus.quickActions.collect { quickAction() } }
     }
 
     /** [resume]: se vuelve a una navegación que ya estaba en marcha (la app se cerró): se recupera el vehículo. */
@@ -170,6 +169,28 @@ class NavigationController(
         return Boarding.target(shown.journey, _progress.value, _onboard.value)
     }
 
+    /** Lo que ofrece ahora el botón (de la tarjeta o de la notificación). */
+    fun quickActionNow(): NavigationStatus.QuickAction? {
+        val shown = journey()?.takeIf { it.navigating } ?: return null
+        val target = boardTarget()
+        if (target != null) {
+            return when (shown.journey.legs[target].mode) {
+                LegMode.BIZI -> NavigationStatus.QuickAction.BOARD_BIKE
+                LegMode.TRAM -> NavigationStatus.QuickAction.BOARD_TRAM
+                else -> NavigationStatus.QuickAction.BOARD_BUS
+            }
+        }
+        return NavigationStatus.QuickAction.LEAVE_BIKE.takeIf { _onboard.value?.mode == LegMode.BIZI }
+    }
+
+    private fun quickAction() {
+        when (quickActionNow()) {
+            null -> Unit
+            NavigationStatus.QuickAction.LEAVE_BIKE -> leaveBike()
+            else -> board()
+        }
+    }
+
     /** "He cogido la bici" / "Estoy en el bus / tranvía". */
     fun board() {
         val shown = journey()?.takeIf { it.navigating } ?: return
@@ -199,7 +220,7 @@ class NavigationController(
         val next = onboard.legIndex + 1
         if (next > shown.journey.legs.lastIndex) {
             _progress.value = NavProgress(onboard.legIndex, NavPhase.ARRIVED, 0.0, located = true)
-            _events.tryEmit(NavEvent.Arrived)
+            arrived(shown)
             setJourney(shown.copy(navigating = false))
             stop()
             return
@@ -207,6 +228,20 @@ class NavigationController(
         val current = _progress.value
         if (current == null || current.legIndex < next) _progress.value = NavProgress(next, NavPhase.WALKING, metersToLegEnd = null)
         scope.launch { step(location.value) }
+    }
+
+    /**
+     * Se ha llegado: aviso en el mapa y, si la app no está a la vista (móvil
+     * en el bolsillo), también una notificación, porque la de navegación se va.
+     */
+    private fun arrived(shown: ShownJourney) {
+        _events.tryEmit(NavEvent.Arrived)
+        if (NavigationStatus.appVisible) return
+        val place = shown.destination.ifEmpty { shown.journey.legs.last().to.name }
+        NavigationService.alert(
+            application,
+            application.getString(R.string.nav_arrived) to application.getString(R.string.nav_arrived_detail, place),
+        )
     }
 
     private fun endBike() {
@@ -234,7 +269,7 @@ class NavigationController(
         _progress.value = progress
         if (progress.phase == NavPhase.ARRIVED) {
             endBike()
-            _events.tryEmit(NavEvent.Arrived)
+            arrived(shown)
             setJourney(shown.copy(navigating = false))
             stop()
             return
@@ -334,10 +369,8 @@ class NavigationController(
     private fun getOffAlert(shown: ShownJourney, progress: NavProgress) {
         val onboard = _onboard.value ?: return
         if (onboard.mode == LegMode.BIZI || onboard.legIndex != progress.legIndex || getOffWarnedLeg == progress.legIndex) return
-        if (progress.phase != NavPhase.RIDING || !progress.located || progress.stopsLeft != 1) return
         val leg = shown.journey.legs[progress.legIndex]
-        // Sin paradas intermedias conocidas siempre "queda 1": entonces, por la distancia.
-        if (leg.stops.isEmpty() && (progress.metersToLegEnd ?: Double.MAX_VALUE) > GET_OFF_METERS) return
+        if (!NavTexts.getOffNext(leg, progress)) return
         getOffWarnedLeg = progress.legIndex
         _events.tryEmit(NavEvent.GetOffNext(leg.to.name))
         NavigationService.alert(
@@ -380,9 +413,12 @@ class NavigationController(
         val extras = NavExtras(onboard, _departures.value, pass, now)
         val text = NavTexts.describe(application, shown, progress, bizi, extras) ?: return
         val journey = shown.journey
-        val percent = if (journey.durationMillis > 0) ((now - journey.startMillis) * 100 / journey.durationMillis).toInt().coerceIn(0, 100) else 0
+        // El avance, con la llegada prevista de ahora (no la del plan): si el bus va tarde, la barra espera.
+        val total = (text.arrivalMillis - journey.startMillis).coerceAtLeast(1)
+        val percent = ((now - journey.startMillis) * 100 / total).toInt().coerceIn(0, 100)
         val since = onboard?.takeIf { it.mode == LegMode.BIZI }?.sinceMillis
-        NavigationStatus.update(NavigationStatus.Shown(text, percent, chronometerSince = since))
+        val legs = journey.legs.map { it.mode to (it.endMillis - it.startMillis).coerceAtLeast(60_000) }
+        NavigationStatus.update(NavigationStatus.Shown(text, percent, since, quickActionNow(), legs, progress.legIndex))
     }
 
     private companion object {
@@ -390,6 +426,5 @@ class NavigationController(
         const val STALE_FIX_MILLIS = 60_000L
         const val BIZI_REFRESH_MILLIS = 30_000L
         const val DEPARTURES_MILLIS = 30_000L
-        const val GET_OFF_METERS = 500.0
     }
 }

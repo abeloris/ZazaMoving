@@ -6,17 +6,11 @@ import android.content.pm.PackageManager
 import es.zazamoving.data.ThemeColor
 
 /**
- * El icono de la app, del color del tema: hay un activity-alias por color en
- * el manifiesto y sólo se deja activo el del color elegido. Con el color del
- * fondo de pantalla, un icono cuyo fondo es un color dinámico del sistema
- * (Android 12+): el lanzador lo pinta con los colores del fondo de pantalla.
- * En Android < 12 ese icono es rojo, como el tema que se usa entonces.
+ * El icono de la app: un activity-alias por color y sólo el elegido activo. El de
+ * "fondo de pantalla" usa un color dinámico del sistema (Android 12+).
  *
- * Llamar sólo con la app en segundo plano: desactivar el icono con el que se
+ * Llamar sólo con la app en segundo plano: desactivar el alias con el que se
  * abrió cierra su tarea (ver ZazaMovingApplication.IconWhenHidden).
- *
- * Algunos lanzadores quitan el icono de la pantalla de inicio al cambiarlo:
- * hay que volver a ponerlo desde el cajón de apps.
  */
 object LauncherIcon {
     private fun aliasOf(color: ThemeColor): String = when (color) {

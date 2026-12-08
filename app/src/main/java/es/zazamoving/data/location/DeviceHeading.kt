@@ -9,11 +9,11 @@ import android.hardware.SensorManager
 import android.view.Surface
 import android.view.WindowManager
 import es.zazamoving.core.geo.Coordinates
+import kotlin.math.abs
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlin.math.abs
 
 /**
  * Hacia dónde apunta la parte de arriba del móvil, en grados desde el norte

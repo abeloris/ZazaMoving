@@ -15,6 +15,7 @@ import es.zazamoving.core.transport.TramStop
 import es.zazamoving.core.zaragoza.AvanzaParser
 import es.zazamoving.core.zaragoza.BiziGbfs
 import es.zazamoving.core.zaragoza.Page
+import es.zazamoving.core.zaragoza.TramSchedule
 import es.zazamoving.core.zaragoza.ZaragozaEndpoints
 import es.zazamoving.core.zaragoza.ZaragozaParser
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +95,18 @@ class ZaragozaRemoteSource(private val client: OkHttpClient) {
         }
     }
 
+    /**
+     * Horario de un andén del tranvía en Transitous (respaldo, sin tiempo
+     * real), por andén: a veces trae también el de enfrente.
+     */
+    suspend fun tramSchedule(apiId: String): Outcome<Map<String, List<TramSchedule.Departure>>> {
+        val url = TramSchedule.url(apiId, SCHEDULE_COUNT)
+        return when (val body = client.getText(url, timeoutMillis = SCHEDULE_TIMEOUT_MILLIS)) {
+            is Outcome.Success -> withContext(Dispatchers.Default) { TramSchedule.parse(body.value) }.logIfUnreadable(url)
+            is Outcome.Failure -> body
+        }
+    }
+
     /** Tiempos de todas las paradas del tranvía en una sola petición (~4 KB). */
     suspend fun tramBoard(): Outcome<List<StopArrivals>> =
         when (val body = client.getText(ZaragozaEndpoints.tramStops(), timeoutMillis = LIVE_TIMEOUT_MILLIS)) {
@@ -165,5 +178,10 @@ class ZaragozaRemoteSource(private val client: OkHttpClient) {
         const val LIVE_TIMEOUT_MILLIS = 6_000L
 
         private const val FEED_TIMEOUT_MILLIS = 45_000L
+
+        /** Pasos que se piden por andén (con los dos andenes mezclados, unos 40–80 min de horario). */
+        private const val SCHEDULE_COUNT = 16
+
+        private const val SCHEDULE_TIMEOUT_MILLIS = 10_000L
     }
 }

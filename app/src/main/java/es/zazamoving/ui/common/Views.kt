@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -60,20 +61,23 @@ fun CompoundButton.setCheckedQuietly(checked: Boolean, onChange: (Boolean) -> Un
 }
 
 /**
- * Fondo de una fila de lista agrupada (Material 3 Expressive): esquinas de
- * [outer] arriba en la primera fila del grupo y abajo en la última, [inner]
- * entre medias.
+ * Fondo de fila agrupada (Material 3 Expressive): [outer] en los extremos del grupo,
+ * [inner] entre filas. También pone la onda del toque con esa forma: clipToOutline
+ * no sirve porque con esquinas distintas sólo recorta desde Android 13.
  */
 fun View.groupedBackground(first: Boolean, last: Boolean, outer: Float, inner: Float, @AttrRes color: Int): MaterialShapeDrawable {
     val density = resources.displayMetrics.density
     val top = (if (first) outer else inner) * density
     val bottom = (if (last) outer else inner) * density
-    return MaterialShapeDrawable(
-        ShapeAppearanceModel.builder()
-            .setTopLeftCornerSize(top).setTopRightCornerSize(top)
-            .setBottomLeftCornerSize(bottom).setBottomRightCornerSize(bottom)
-            .build(),
-    ).apply { fillColor = ColorStateList.valueOf(MaterialColors.getColor(this@groupedBackground, color)) }
+    val shape = ShapeAppearanceModel.builder()
+        .setTopLeftCornerSize(top).setTopRightCornerSize(top)
+        .setBottomLeftCornerSize(bottom).setBottomRightCornerSize(bottom)
+        .build()
+    val highlight = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorControlHighlight)
+    foreground = RippleDrawable(ColorStateList.valueOf(highlight), null, MaterialShapeDrawable(shape))
+    return MaterialShapeDrawable(shape).apply {
+        fillColor = ColorStateList.valueOf(MaterialColors.getColor(this@groupedBackground, color))
+    }
 }
 
 /**

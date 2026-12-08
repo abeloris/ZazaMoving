@@ -138,6 +138,8 @@ class JourneyFragment : Fragment() {
         binding.message.text = message
         binding.message.showAnimated(message != null)
         binding.resultsHeader.isVisible = shown.isNotEmpty()
+        // La atribución sólo junto a las rutas, que es lo que viene de ahí.
+        binding.attribution.isVisible = shown.isNotEmpty()
         // Avanza no publica horarios al día: las horas de bus sin tiempo real son estimaciones.
         val estimatedBus = !state.busNoticeDismissed && shown.any { journey -> journey.legs.any { it.estimated } }
         binding.busNotice.showAnimated(estimatedBus)

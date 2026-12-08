@@ -10,10 +10,8 @@ import es.zazamoving.R
 import com.google.android.material.R as MR
 
 /**
- * El botón de brújula del mapa. Normal: fondo neutro y aguja que apunta al
- * norte (gira sólo la aguja, un RotateDrawable, no el botón con su sombra).
- * Orientado con el móvil: fondo del color del tema y flecha de navegación,
- * con un pequeño rebote al cambiar.
+ * Brújula: aguja al norte (sólo gira la aguja); orientado con el móvil, fondo del
+ * tema y flecha de navegación.
  */
 class CompassButton(private val button: FloatingActionButton) {
     /** Lo último pintado, para no rehacer icono y colores en cada movimiento del mapa. */

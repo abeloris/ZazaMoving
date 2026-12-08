@@ -45,10 +45,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Buscador de sitios a pantalla completa. Primero lo local (ubicaciones
- * guardadas y paradas, al instante); debajo, las direcciones de Photon.
- * Mientras llega una respuesta nueva se siguen viendo las de la anterior que
- * aún encajan con lo escrito. Devuelve el [PlacePoint] elegido con setFragmentResult.
+ * Buscador de sitios: primero lo local (ubicaciones y paradas), debajo las direcciones
+ * de Photon. Devuelve el [PlacePoint] elegido con setFragmentResult.
  */
 class PlaceSearchFragment : Fragment() {
 

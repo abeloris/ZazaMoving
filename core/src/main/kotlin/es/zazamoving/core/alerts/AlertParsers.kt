@@ -4,11 +4,11 @@ import es.zazamoving.core.DataError
 import es.zazamoving.core.Outcome
 import es.zazamoving.core.lenientJson
 import es.zazamoving.core.zaragoza.ZaragozaParser
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /**
  * "Alteraciones del servicio" de Avanza: el RSS de esa categoría de su web

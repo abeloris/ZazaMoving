@@ -1,5 +1,6 @@
 package es.zazamoving.ui.favourites
 
+import android.graphics.Canvas
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
@@ -18,41 +19,26 @@ import es.zazamoving.core.places.PlaceList
 import es.zazamoving.core.places.PlaceListRow
 import es.zazamoving.core.places.SavedPlace
 import es.zazamoving.core.search.TextNormalizer
+import es.zazamoving.databinding.ItemEmptyTileBinding
 import es.zazamoving.databinding.ItemFavouritesSearchBinding
-import es.zazamoving.databinding.ItemMessageBinding
 import es.zazamoving.databinding.ItemPlaceBinding
 import es.zazamoving.databinding.ItemPlaceEmptyFolderBinding
 import es.zazamoving.databinding.ItemPlaceFolderBinding
 import es.zazamoving.databinding.ItemPlaceNewFolderBinding
-import es.zazamoving.databinding.ItemScreenTitleBinding
 import es.zazamoving.databinding.ItemSectionHeaderBinding
 import es.zazamoving.ui.common.dp
 import es.zazamoving.ui.common.groupedBackground
 import es.zazamoving.ui.places.PlaceIcon
 import com.google.android.material.R as MR
 
-/** Título grande de la pantalla, que se desplaza con la lista. */
-class ScreenTitleAdapter(private val title: String) : RecyclerView.Adapter<ScreenTitleAdapter.Holder>() {
-
-    class Holder(val binding: ItemScreenTitleBinding) : RecyclerView.ViewHolder(binding.root)
-
-    override fun getItemCount() = 1
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        Holder(ItemScreenTitleBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-
-    override fun onBindViewHolder(holder: Holder, position: Int) {
-        holder.binding.title.text = title
-    }
-}
-
 /**
  * Título de sección, con un botón opcional a la derecha ("Añadir") y otro
  * opcional sólo con icono a su lado ([secondaryIcon], descrito por [secondaryLabel]).
  */
 class SectionHeaderAdapter(
-    private val title: String,
-    private val action: String? = null,
+    title: String,
+    action: String? = null,
+    @androidx.annotation.DrawableRes private val actionIcon: Int = R.drawable.ic_add,
     @androidx.annotation.DrawableRes private val secondaryIcon: Int? = null,
     private val secondaryLabel: String? = null,
     private val onSecondary: (View) -> Unit = {},
@@ -60,6 +46,24 @@ class SectionHeaderAdapter(
 ) : RecyclerView.Adapter<SectionHeaderAdapter.Holder>() {
 
     class Holder(val binding: ItemSectionHeaderBinding) : RecyclerView.ViewHolder(binding.root)
+
+    var title: String = title
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemChanged(0)
+        }
+
+    /** Texto del botón (null = sin botón); se puede cambiar (p. ej. el orden elegido). */
+    var action: String? = action
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemChanged(0)
+        }
+
+    /** Lo que lee TalkBack en el botón, si no basta su texto. */
+    var actionDescription: String? = null
 
     override fun getItemCount() = 1
 
@@ -70,6 +74,8 @@ class SectionHeaderAdapter(
         holder.binding.title.text = title
         holder.binding.action.isVisible = action != null
         holder.binding.action.text = action
+        holder.binding.action.setIconResource(actionIcon)
+        holder.binding.action.contentDescription = actionDescription
         holder.binding.action.setOnClickListener { onAction() }
         holder.binding.secondary.isVisible = secondaryIcon != null
         secondaryIcon?.let { holder.binding.secondary.setIconResource(it) }
@@ -116,10 +122,13 @@ class SearchFieldAdapter(private val onQuery: (String) -> Unit) : RecyclerView.A
     }
 }
 
-/** Un aviso (p. ej. "aún no hay…") que sólo ocupa sitio cuando [visible]. */
-class MessageAdapter(private val text: String) : RecyclerView.Adapter<MessageAdapter.Holder>() {
+/** Un aviso (p. ej. "aún no hay…"), en una casilla con [icon], que sólo ocupa sitio cuando [visible]. */
+class MessageAdapter(
+    private val text: String,
+    @androidx.annotation.DrawableRes private val icon: Int,
+) : RecyclerView.Adapter<MessageAdapter.Holder>() {
 
-    class Holder(val binding: ItemMessageBinding) : RecyclerView.ViewHolder(binding.root)
+    class Holder(val binding: ItemEmptyTileBinding) : RecyclerView.ViewHolder(binding.root)
 
     var visible = false
         set(value) {
@@ -131,10 +140,11 @@ class MessageAdapter(private val text: String) : RecyclerView.Adapter<MessageAda
     override fun getItemCount() = if (visible) 1 else 0
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        Holder(ItemMessageBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        Holder(ItemEmptyTileBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         holder.binding.message.text = text
+        holder.binding.icon.setImageResource(icon)
     }
 }
 
@@ -163,18 +173,13 @@ sealed interface PlaceRow {
 }
 
 /**
- * Ubicaciones guardadas, en tarjetas al estilo de Material 3 Expressive: una
- * tarjeta con las sueltas y otra por carpeta, cuya primera fila es la cabecera
- * de la carpeta (se pliega al tocarla; ⋮ abre sus opciones).
- *
- * Todo se ordena arrastrando (mantener pulsado):
- * - una ubicación queda en la carpeta bajo cuya cabecera se suelta (o suelta,
- *   por encima de la primera carpeta);
- * - al coger una carpeta se pliegan todas y sólo se mueve entre carpetas; al
- *   soltar se vuelven a abrir las que estaban abiertas.
+ * Ubicaciones guardadas: una tarjeta con las sueltas y otra por carpeta (su cabecera
+ * se pliega al tocarla). Arrastrando, una ubicación cae en la carpeta bajo la que se
+ * suelta; al coger una carpeta se pliegan todas y sólo se mueve entre carpetas.
  */
 class PlacesAdapter(
     private val onOpen: (SavedPlace) -> Unit,
+    private val onDirections: (SavedPlace) -> Unit,
     private val onEdit: (SavedPlace) -> Unit,
     private val onDelete: (SavedPlace) -> Unit,
     private val onFolderMenu: (folder: PlaceRow.Folder, anchor: View) -> Unit,
@@ -297,7 +302,11 @@ class PlacesAdapter(
             is PlaceRow.Place -> bindPlace(holder as PlaceHolder, row.place, row.folder)
             is PlaceRow.Folder -> bindFolder(holder as FolderHolder, row)
             is PlaceRow.EmptyFolder -> Unit
-            PlaceRow.NewFolder -> (holder as NewFolderHolder).binding.button.setOnClickListener { onNewFolder() }
+            PlaceRow.NewFolder -> with((holder as NewFolderHolder).binding) {
+                button.setOnClickListener { onNewFolder() }
+                // Cómo ordenar, sólo cuando hay algo que ordenar.
+                hint.isVisible = places.size >= 2
+            }
         }
         shape(holder.itemView, position)
     }
@@ -328,6 +337,8 @@ class PlacesAdapter(
             detail.isVisible = detail.text.isNotEmpty()
             icon.setImageResource(PlaceIcon.of(place.icon).drawable)
             root.setOnClickListener { onOpen(place) }
+            directions.setOnClickListener { onDirections(place) }
+            directions.contentDescription = root.context.getString(R.string.place_directions, place.name)
             more.setOnClickListener { view ->
                 PopupMenu(view.context, view, Gravity.END).apply {
                     menuInflater.inflate(R.menu.place_actions, menu)
@@ -377,6 +388,8 @@ class PlacesAdapter(
 
     /** Engancha el arrastre a [list]; sólo mueve filas de este adaptador (la lista es un ConcatAdapter). */
     fun attachDrag(list: RecyclerView) {
+        val area = DragArea(this, list, { rows.indexOfLast { it != PlaceRow.NewFolder } }, { dragging != null })
+        list.addItemDecoration(area)
         ItemTouchHelper(object : ItemTouchHelper.Callback() {
             private fun mine(holder: RecyclerView.ViewHolder) =
                 holder.bindingAdapter === this@PlacesAdapter && holder.bindingAdapterPosition in rows.indices
@@ -405,6 +418,24 @@ class PlacesAdapter(
                 rows = rows.toMutableList().apply { add(to, removeAt(from)) }
                 notifyItemMoved(from, to)
                 return true
+            }
+
+            /**
+             * La fila arrastrada no sale de la zona de las ubicaciones: el
+             * desplazamiento se frena en el borde de arriba de la primera y en
+             * el de abajo de la última. (Soltar fuera ya lo impide canDropOver.)
+             */
+            override fun onChildDraw(
+                canvas: Canvas,
+                recyclerView: RecyclerView,
+                holder: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean,
+            ) {
+                val y = if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && mine(holder)) area.clamp(recyclerView, holder, dY) else dY
+                super.onChildDraw(canvas, recyclerView, holder, dX, y, actionState, isCurrentlyActive)
             }
 
             override fun onSelectedChanged(holder: RecyclerView.ViewHolder?, actionState: Int) {
@@ -440,6 +471,8 @@ class PlacesAdapter(
                 }
                 // Se rehace la lista con lo que ha quedado: las carpetas se reabren y los contadores cuadran.
                 render()
+                // Sin arrastre, fuera el marco.
+                recyclerView.invalidate()
             }
 
             override fun isLongPressDragEnabled() = true

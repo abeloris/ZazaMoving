@@ -49,6 +49,22 @@ class AppPreferences(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * Orden elegido a mano para las favoritas (arrastrando en Favoritos), con
+     * claves codificadas. Las que no estén aquí van al final. Puede tener
+     * claves ya quitadas de favoritos: no estorban.
+     */
+    val favouritesOrder: Flow<List<String>> = store.data.map { prefs ->
+        prefs[FAVOURITES_ORDER].orEmpty().split('\n').filter { it.isNotEmpty() }
+    }
+
+    suspend fun setFavouritesOrder(keys: List<String>) = set(FAVOURITES_ORDER, keys.joinToString("\n"))
+
+    /** Favoritas por cercanía (por defecto) o en el orden elegido a mano. */
+    val favouritesNearbyFirst: Flow<Boolean> = flag(FAVOURITES_NEARBY_FIRST, default = true)
+
+    suspend fun setFavouritesNearbyFirst(value: Boolean) = set(FAVOURITES_NEARBY_FIRST, value)
+
     /** Modos que se muestran. Por defecto, todos. */
     val visibleModes: Flow<Set<TransportMode>> = store.data.map { prefs ->
         val saved = prefs[VISIBLE_MODES] ?: return@map TransportMode.entries.toSet()
@@ -271,6 +287,8 @@ class AppPreferences(private val store: DataStore<Preferences>) {
 
     private companion object {
         val FAVOURITES = stringSetPreferencesKey("favourites")
+        val FAVOURITES_ORDER = stringPreferencesKey("favourites_order")
+        val FAVOURITES_NEARBY_FIRST = booleanPreferencesKey("favourites_nearby_first")
         val VISIBLE_MODES = stringSetPreferencesKey("visible_modes")
         val THEME = stringPreferencesKey("theme")
         val SAVED_PLACES = stringPreferencesKey("saved_places")

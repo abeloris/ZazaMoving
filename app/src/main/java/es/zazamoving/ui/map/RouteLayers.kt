@@ -4,14 +4,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import androidx.core.graphics.createBitmap
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
+import com.google.android.material.color.MaterialColors
 import es.zazamoving.core.journey.Journey
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.journey.LegPlace
 import es.zazamoving.core.navigation.NavPhase
 import es.zazamoving.core.navigation.NavProgress
-import com.google.android.material.color.MaterialColors
 import es.zazamoving.ui.journey.JourneyViews
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -27,13 +27,9 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 /**
- * La ruta elegida: los tramos a pie punteados en gris, los demás continuos con
- * el color de su modo, y un punto en cada estación o parada donde se sube o baja.
- *
- * En bus y tranvía también se ven las paradas intermedias (un puntito sobre la
- * línea) y los nombres: los de subida y bajada desde lejos, los demás de
- * cerca. Navegando, las ya pasadas se apagan y la próxima se marca más grande,
- * para no perderse.
+ * La ruta elegida: a pie con puntos, el resto del color de su modo, y las paradas de
+ * bus y tranvía (nombres de subida y bajada de lejos). Navegando, lo recorrido se
+ * apaga y la próxima parada se marca.
  */
 object RouteLayers {
     private const val SOURCE_LINES = "route-lines"
@@ -204,8 +200,8 @@ object RouteLayers {
             if (leg.mode != LegMode.BUS && leg.mode != LegMode.TRAM) return@forEachIndexed
             val color = color(context, leg.mode)
             val current = progress?.legIndex == index
-            val ahead = if (current) progress!!.upcomingStops else emptyList()
-            val riding = current && progress!!.phase == NavPhase.RIDING
+            val ahead = if (current) progress.upcomingStops else emptyList()
+            val riding = current && progress.phase == NavPhase.RIDING
             fun isAhead(place: LegPlace) = ahead.any { it.name == place.name && it.position.distanceTo(place.position) < 60.0 }
             fun passed(place: LegPlace): Boolean =
                 progress != null && (index < progress.legIndex || riding && !isAhead(place))

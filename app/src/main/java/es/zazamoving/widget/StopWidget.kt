@@ -22,6 +22,8 @@ import es.zazamoving.core.transport.TransportMode
 import es.zazamoving.ui.MainActivity
 import es.zazamoving.ui.common.ModeStyle
 import es.zazamoving.ui.common.Texts
+import java.text.NumberFormat
+import java.util.Date
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -30,16 +32,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.text.NumberFormat
-import java.util.Date
 
 /**
- * Widget de una parada o estación favorita: próximas llegadas de bus o
- * tranvía, o bicis y anclajes libres de una Bizi.
- *
- * Android sólo actualiza los widgets cada 30 min como mucho (ver
- * xml/widget_stop_info.xml), así que lleva un botón para leer al momento y
- * la hora de la última lectura, para saber cuánto fiarse de los minutos.
+ * Widget de una favorita. Android lo actualiza como mucho cada 30 min, así que lleva
+ * botón para leer al momento y la hora de la lectura.
  */
 class StopWidgetProvider : AppWidgetProvider() {
 

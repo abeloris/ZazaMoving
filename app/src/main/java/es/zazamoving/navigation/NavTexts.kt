@@ -2,6 +2,7 @@ package es.zazamoving.navigation
 
 import android.content.Context
 import es.zazamoving.R
+import es.zazamoving.core.journey.Leg
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.navigation.BiziFare
 import es.zazamoving.core.navigation.BiziPass
@@ -25,6 +26,13 @@ data class NavText(
     val stopsLine: String? = null,
     /** Con la bici cogida: lo que se lleva gastado ("gratis", "0,50 €"). */
     val biziCost: String? = null,
+    /** Hora prevista de llegada al destino (va aparte: cabecera de la tarjeta y de la notificación). */
+    val arrivalMillis: Long = 0,
+    /**
+     * Lo más urgente en muy corto ("350 m", "3 min", "2 paradas"), para la
+     * píldora de la barra de estado (Android 16) y para destacar en la tarjeta.
+     */
+    val chip: String? = null,
 )
 
 /** Lo que la navegación sabe además del avance: el vehículo confirmado y los próximos pasos en tiempo real. */
@@ -45,6 +53,10 @@ object NavTexts {
         val onboard = extras.onboard?.takeIf { it.legIndex == now.legIndex }
         val details = mutableListOf<String>()
         var stopsLine: String? = null
+        var chip: String? = null
+        // Lo que puede fallar va primero: es lo que hay que saber antes que nada.
+        if (now.offRoute) details += context.getString(R.string.nav_off_route)
+        if (!now.located) details += context.getString(R.string.nav_no_location)
         // Con la bici cogida, lo gastado va en el cronómetro (tarjeta y notificación), sea cual sea la fase.
         val biziCost = extras.onboard?.takeIf { it.mode == LegMode.BIZI }?.let { bike ->
             val elapsed = extras.nowMillis - bike.sinceMillis
@@ -53,6 +65,7 @@ object NavTexts {
         val instruction = when (now.phase) {
             NavPhase.WALKING -> {
                 distance?.let { details += it }
+                chip = distance
                 // Llegando a la parada: cuándo pasa de verdad el próximo.
                 extras.departures?.takeIf { it.legIndex == now.legIndex + 1 }?.let { details += departuresText(context, it) }
                 context.getString(R.string.nav_walk_to, if (isLast) shown.destination.ifEmpty { context.getString(R.string.route_destination) } else leg.to.name)
@@ -65,6 +78,7 @@ object NavTexts {
             }
             NavPhase.CYCLING -> {
                 distance?.let { details += it }
+                chip = distance
                 leg.to.biziNumber?.let { bizi[it] }?.let {
                     details += res.getQuantityString(R.plurals.bizi_free_docks, it.docksAvailable, it.docksAvailable)
                 }
@@ -76,6 +90,12 @@ object NavTexts {
                     context.getString(R.string.nav_wait_live, leg.from.name, departuresText(context, live))
                 } else {
                     context.getString(R.string.nav_wait_detail, leg.from.name, JourneyViews.time(context, leg.startMillis))
+                }
+                val first = live?.minutes?.firstOrNull()
+                chip = when {
+                    first == null -> JourneyViews.time(context, leg.startMillis)
+                    first <= 0 -> context.getString(R.string.nav_chip_now)
+                    else -> context.getString(R.string.nav_chip_minutes, first)
                 }
                 context.getString(R.string.nav_wait, modeName(context, leg.mode), leg.line.orEmpty(), leg.headsign.orEmpty())
             }
@@ -89,16 +109,38 @@ object NavTexts {
                 if (next != null && now.upcomingStops.size > 1) {
                     stopsLine = context.getString(R.string.nav_stops_line, next.name, leg.to.name)
                 }
-                context.getString(R.string.nav_riding, modeName(context, leg.mode), leg.line.orEmpty(), leg.headsign.orEmpty())
+                chip = res.getQuantityString(R.plurals.nav_chip_stops, now.stopsLeft, now.stopsLeft)
+                // La siguiente es la de bajar (mismo criterio que el aviso que suena): se dice tal cual.
+                if (getOffNext(leg, now)) {
+                    context.getString(R.string.nav_get_off_now, leg.to.name)
+                } else {
+                    context.getString(R.string.nav_riding, modeName(context, leg.mode), leg.line.orEmpty(), leg.headsign.orEmpty())
+                }
             }
             NavPhase.ARRIVED -> context.getString(R.string.nav_arrived)
         }
         val arrival = NavigationTracker.arrivalEta(shown.journey, now, extras.onboard, extras.nowMillis)
-        details += context.getString(R.string.nav_arrive_at, JourneyViews.time(context, arrival))
-        if (now.offRoute) details += context.getString(R.string.nav_off_route)
-        if (!now.located) details += context.getString(R.string.nav_no_location)
-        return NavText(instruction, details, leg.mode, stopsLine, biziCost)
+        return NavText(instruction, details, leg.mode, stopsLine, biziCost, arrival, chip)
     }
+
+    /**
+     * En bus o tranvía, la próxima parada es la de bajar. Sin paradas
+     * intermedias conocidas siempre "queda 1": entonces, por la distancia.
+     */
+    fun getOffNext(leg: Leg, now: NavProgress): Boolean {
+        if (now.phase != NavPhase.RIDING || !now.located || now.stopsLeft != 1) return false
+        return leg.stops.isNotEmpty() || (now.metersToLegEnd ?: Double.MAX_VALUE) <= GET_OFF_METERS
+    }
+
+    const val GET_OFF_METERS = 500.0
+
+    /** "Llegada 12:34". */
+    fun arrival(context: Context, text: NavText): String =
+        context.getString(R.string.nav_arrive_at, JourneyViews.time(context, text.arrivalMillis))
+
+    /** "Quedan 18 min" hasta el destino. */
+    fun remaining(context: Context, text: NavText, nowMillis: Long): String =
+        context.getString(R.string.nav_remaining, JourneyViews.duration(context, (text.arrivalMillis - nowMillis).coerceAtLeast(0)))
 
     private fun modeName(context: Context, mode: LegMode): String =
         context.getString(if (mode == LegMode.TRAM) R.string.mode_tram_lower else R.string.mode_bus_lower)

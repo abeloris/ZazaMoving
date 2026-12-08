@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Un modo (Bizi, Bus, Tranvía) en los filtros de Cerca: chip de filtro suave.
+    Fondo, borde y colores según esté activo los pone ModeToggles.
+-->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Chip.Filter"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:checkable="true"
+    android:textAppearance="?attr/textAppearanceLabelLarge"
+    app:checkedIconVisible="false"
+    app:chipCornerRadius="12dp"
+    app:chipIconSize="20dp"
+    app:chipIconVisible="true"
+    app:chipMinHeight="40dp"
+    app:chipStartPadding="10dp"
+    app:chipStrokeWidth="1dp"
+    app:iconStartPadding="2dp" />

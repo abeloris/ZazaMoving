@@ -2,11 +2,11 @@ package es.zazamoving.core.bike
 
 import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.streets.StreetGraph
+import java.io.File
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 
 /** Con la red de verdad (assets/streets/graph.bin): que carga, que encuentra rutas y en cuánto tiempo. */
 class BikeRouterRealDataTest {

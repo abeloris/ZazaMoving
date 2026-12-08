@@ -13,13 +13,13 @@ import es.zazamoving.core.transport.StopArrivals
 import es.zazamoving.core.transport.StopKey
 import es.zazamoving.core.transport.TramStop
 import es.zazamoving.core.transport.TransportMode
+import java.time.LocalDateTime
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import java.time.LocalDateTime
 
 /**
  * Una página de un listado paginado. [rows] es cuántas filas trajo el
@@ -123,10 +123,8 @@ object ZaragozaParser {
                 },
             )
         }
-        // Los avisos fijos del servicio empiezan por "."; van al final y sin el punto.
-        val messages = dto.mensajes.map { it.trim() }.filter { it.isNotEmpty() }
-            .sortedBy { it.startsWith(".") }
-            .map { it.trimStart('.').trim() }
+        // Los que empiezan por "." son fijos (código QR, teléfono): no son avisos.
+        val messages = dto.mensajes.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith(".") }
         return StopArrivals(
             StopKey(TransportMode.TRAM, apiId), arrivals, messages, ArrivalSource.CITY_API,
             updatedAt = dto.lastUpdated?.let { runCatching { LocalDateTime.parse(it.trim()) }.getOrNull() },

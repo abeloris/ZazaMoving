@@ -13,11 +13,8 @@ import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 
 /**
- * Lee la página de tiempos de Avanza (`frm_esquemaparadatime.php?poste=N`).
- *
- * Es HTML, no una API: una tabla cuyas filas tienen celdas
- * `<td class="digital">` con LÍNEA, DESTINO, MIN y un icono de accesibilidad.
- * Se usa sólo como respaldo de la API municipal.
+ * Página de tiempos de Avanza (`frm_esquemaparadatime.php?poste=N`): HTML con filas
+ * `<td class="digital">` de línea, destino, minutos y accesibilidad.
  */
 object AvanzaParser {
 

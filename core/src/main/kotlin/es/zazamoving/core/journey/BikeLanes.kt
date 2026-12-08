@@ -3,14 +3,9 @@ package es.zazamoving.core.journey
 import es.zazamoving.core.streets.StreetRoute
 
 /**
- * Tramos en Bizi por carril bici. Transitous (MOTIS) no sabe preferirlo:
- * busca el camino más rápido. Así que los tramos en bici se recalculan en el
- * móvil con el modelo de bici de CoMaps / Organic Maps (core/bike), y aquí se
- * meten en el viaje: Transitous sigue eligiendo estaciones y horarios.
- *
- * Medido en Zaragoza (diciembre de 2026), % del recorrido por carril bici:
- * plaza San Francisco → Puerto Venecia 91 % (por el Canal, sin las pistas de los pinares), Pilar → Delicias 88 % (Transitous
- * 37 %), Torrero → Pilar 68 % (Transitous ~35 %).
+ * Tramos en Bizi por carril bici: Transitous busca el camino más rápido, así que la
+ * bici se recalcula en el móvil (core/bike) y Transitous sigue eligiendo estaciones
+ * y horarios. Medido (dic. 2026): Pilar → Delicias 88 % por carril bici (Transitous 37 %).
  */
 object BikeLanes {
     /** Si el tramo por carril bici es mucho más largo que el original, no compensa. */

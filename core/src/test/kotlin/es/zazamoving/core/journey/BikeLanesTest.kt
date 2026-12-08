@@ -1,11 +1,9 @@
 package es.zazamoving.core.journey
 
-import es.zazamoving.core.streets.StreetRoute
-
 import es.zazamoving.core.geo.Coordinates
+import es.zazamoving.core.streets.StreetRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BikeLanesTest {

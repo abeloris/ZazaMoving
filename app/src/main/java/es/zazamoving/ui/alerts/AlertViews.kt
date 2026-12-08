@@ -35,6 +35,8 @@ object AlertViews {
 
     fun paintIcon(view: ImageView, source: AlertSource) {
         view.setImageResource(icon(source))
+        // Bus cuadrado y tranvía redondo, como en el mapa y en Cerca.
+        view.setBackgroundResource(ModeStyle.badgeShape(if (source == AlertSource.TRAM) TransportMode.TRAM else TransportMode.BUS))
         view.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(view.context, color(source)))
     }
 
@@ -79,6 +81,8 @@ object AlertViews {
         /** Etiquetas de línea a la vista y si van resaltadas; la última puede ser "+12". */
         val tags: List<Pair<String, Boolean>>,
         val preview: String,
+        /** Afecta a líneas de tus paradas favoritas. */
+        val yours: Boolean = false,
     )
 
     /** Más etiquetas no caben bien en una fila: el resto se resume en "+N". */
@@ -105,13 +109,20 @@ object AlertViews {
             alert.stops.isNotEmpty() -> context.getString(R.string.alerts_at_stops, alert.stops.joinToString(", "))
             else -> ""
         }
-        return Card(alert.id, alert.source, meta(context, alert, nowMillis, yours), alert.title, tags, preview)
+        return Card(alert.id, alert.source, meta(context, alert, nowMillis, yours), alert.title, tags, preview, yours)
     }
 
     /** Pinta una tarjeta en una fila (lista de avisos y ficha de parada). */
     fun bind(binding: ItemAlertBinding, card: Card) {
         paintIcon(binding.icon, card.source)
         binding.meta.text = card.meta
+        // Los que te afectan, con la línea de arriba en el color principal.
+        binding.meta.setTextColor(
+            com.google.android.material.color.MaterialColors.getColor(
+                binding.meta,
+                if (card.yours) androidx.appcompat.R.attr.colorPrimary else com.google.android.material.R.attr.colorOnSurfaceVariant,
+            ),
+        )
         binding.title.text = card.title
         fillTags(binding.lines, card.source, card.tags)
         binding.body.text = card.preview

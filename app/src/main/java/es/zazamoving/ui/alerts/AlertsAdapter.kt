@@ -3,12 +3,13 @@ package es.zazamoving.ui.alerts
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
-import es.zazamoving.core.alerts.AlertSource
 import es.zazamoving.R
+import es.zazamoving.core.alerts.AlertSource
 import es.zazamoving.databinding.ItemAlertBinding
 import es.zazamoving.databinding.ItemAlertsHeaderBinding
 import es.zazamoving.databinding.ItemMessageBinding
@@ -75,6 +76,11 @@ class AlertsAdapter(
                 binding as ItemAlertsHeaderBinding
                 binding.title.text = row.title
                 binding.status.text = row.status
+                binding.status.isVisible = row.status.isNotEmpty()
+                binding.icon.setImageResource(AlertViews.icon(row.source))
+                binding.icon.imageTintList = android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(binding.root.context, AlertViews.color(row.source)),
+                )
             }
             is AlertRow.Item -> {
                 binding as ItemAlertBinding
@@ -92,8 +98,8 @@ class AlertsAdapter(
     }
 
     /**
-     * Tarjeta por fuente: esquinas redondas arriba y abajo, 1 dp entre filas
-     * (como en Favoritos). Fondo y márgenes sólo se tocan si cambia la forma:
+     * Tarjeta por fuente: esquinas redondas arriba y abajo, 2 dp entre filas
+     * (como en Cerca y Favoritos). Fondo y márgenes sólo se tocan si cambia la forma:
      * hacerlo en cada pintado obliga a medir la fila otra vez.
      */
     private fun shape(view: View, position: Int) {
@@ -112,8 +118,8 @@ class AlertsAdapter(
             view.background = null
             params.setMargins(0, 0, 0, 0)
         } else {
-            view.background = view.groupedBackground(first, last, outer = 16f, inner = 0f, MR.attr.colorSurfaceContainer)
-            params.setMargins(context.dp(16f), if (first) 0 else context.dp(1f).coerceAtLeast(1), context.dp(16f), 0)
+            view.background = view.groupedBackground(first, last, outer = 20f, inner = 4f, MR.attr.colorSurfaceContainer)
+            params.setMargins(context.dp(16f), if (first) 0 else context.dp(2f).coerceAtLeast(1), context.dp(16f), 0)
         }
         view.layoutParams = params
     }

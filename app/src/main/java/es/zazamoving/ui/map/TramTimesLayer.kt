@@ -8,6 +8,8 @@ import es.zazamoving.core.transport.Stop
 import es.zazamoving.core.transport.StopArrivals
 import es.zazamoving.core.transport.StopKey
 import es.zazamoving.core.transport.TransportMode
+import kotlin.math.abs
+import kotlin.math.cos
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.PropertyFactory
@@ -16,8 +18,6 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
-import kotlin.math.abs
-import kotlin.math.cos
 
 /**
  * Minutos del próximo tranvía junto a cada andén ("3", ">>" si está en la
@@ -39,12 +39,8 @@ object TramTimesLayer {
     private const val RIGHT = "right"
 
     /**
-     * Sólo la cifra, del verde del tranvía (con su tono para cada tema) y con
-     * un borde que la separa del mapa: blanco en el tema oscuro, negro en el claro.
-     *
-     * Cada cifra va a un lado fijo del icono y no entra en el reparto de sitio
-     * de MapLibre (como el número de las Bizi): si no, al hacer zoom saltaba de
-     * un lado a otro o parpadeaba. La separación crece con el zoom, como el icono.
+     * La cifra en verde tranvía con borde, a un lado fijo del icono y fuera del reparto
+     * de sitio de MapLibre (si no, salta de lado o parpadea al hacer zoom).
      */
     fun install(style: Style, context: Context, night: Boolean) {
         style.addSource(GeoJsonSource(SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
@@ -75,7 +71,7 @@ object TramTimesLayer {
                 ),
                 PropertyFactory.textAllowOverlap(true),
                 PropertyFactory.textIgnorePlacement(true),
-            ).also { it.minZoom = MIN_ZOOM },
+            ).also { it.minZoom = MIN_ZOOM }.let(StopMarkers::nearOnly),
         )
     }
 
@@ -123,12 +119,16 @@ object TramTimesLayer {
     private const val AT_STOP = ">>"
 
     /**
-     * Los minutos, como cifra sola; "En la parada" no cabe junto al icono:
+     * Los minutos, como cifra sola (con "~" delante si son de horario); "En la parada" no cabe junto al icono:
      * ">>", como en los paneles del tranvía.
      */
-    private fun label(arrivals: StopArrivals): String? = when (val next = arrivals.sorted().firstOrNull()?.estimate) {
-        ArrivalEstimate.AtStop -> AT_STOP
-        is ArrivalEstimate.InMinutes -> if (next.minutes <= 0) AT_STOP else next.minutes.toString()
-        else -> null
+    private fun label(arrivals: StopArrivals): String? {
+        val text = when (val next = arrivals.sorted().firstOrNull()?.estimate) {
+            ArrivalEstimate.AtStop -> AT_STOP
+            is ArrivalEstimate.InMinutes -> if (next.minutes <= 0) AT_STOP else next.minutes.toString()
+            else -> null
+        } ?: return null
+        // Horario de respaldo (Transitous), no tiempo real: "~9".
+        return if (arrivals.source.isSchedule) "~$text" else text
     }
 }

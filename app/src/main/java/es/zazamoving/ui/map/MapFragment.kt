@@ -24,7 +24,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.R as MR
 import com.google.android.material.color.MaterialColors
 import es.zazamoving.R
 import es.zazamoving.ZazaMovingApplication
@@ -86,6 +85,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.constants.MapLibreConstants
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
@@ -94,6 +94,7 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
+import com.google.android.material.R as MR
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapFragment : Fragment() {
@@ -139,7 +140,10 @@ class MapFragment : Fragment() {
             mapLibreMap.uiSettings.isCompassEnabled = false
             // Inclinar con dos dedos (arriba/abajo) enseña los edificios en 3D; la brújula lo deja plano.
             mapLibreMap.uiSettings.isTiltGesturesEnabled = true
-            mapLibreMap.setMaxPitchPreference(MAX_TILT)
+            // MapLibre recorta a 60° en Java; el motor admite más (ver PitchUnlock).
+            pitchUnlock = PitchUnlock.of(mapLibreMap)
+            pitchUnlock?.let { runCatching { it.setMax(MAX_TILT) }.onFailure { pitchUnlock = null } }
+            if (pitchUnlock == null) mapLibreMap.setMaxPitchPreference(MapLibreConstants.MAXIMUM_TILT)
             tuneGestures(mapLibreMap)
             tunePerformance(mapLibreMap)
             mapLibreMap.addOnCameraMoveListener {
@@ -161,7 +165,6 @@ class MapFragment : Fragment() {
                 onMapSettled()
                 renderCompassMode()
             }
-            // Se abre donde se dejó la última vez.
             val framing = (requireActivity().application as ZazaMovingApplication).startup.framing
             val centre = framing?.centre ?: Coordinates.ZARAGOZA_CENTRE
             mapLibreMap.cameraPosition = CameraPosition.Builder()
@@ -228,9 +231,9 @@ class MapFragment : Fragment() {
         binding.places.setOnClickListener { placesControl.onButtonTapped() }
         binding.ridingSwitch.setOnClickListener { toggleRiding() }
         binding.connectionPill.setOnClickListener { ConnectionSheetFragment.show(childFragmentManager) }
-        // Las dos píldoras recortan su contenido (y la onda del toque) a su forma redondeada.
         binding.ridingSwitch.clipToOutline = true
         binding.statusPill.clipToOutline = true
+        binding.mapToolbar.clipToOutline = true
         binding.searchBar.setOnClickListener {
             (activity as? MainActivity)?.openPlaceSearch(REQUEST_SEARCH, getString(R.string.search_place_hint), allowMyLocation = false)
         }
@@ -244,8 +247,9 @@ class MapFragment : Fragment() {
         }
 
         binding.journeyClose.setOnClickListener { whenUnlocked { viewModel.clearJourney() } }
-        // Terminar la ruta desde la pantalla de bloqueo pide desbloquear antes.
-        binding.journeyNavigate.setOnClickListener { if (journey?.navigating == true) whenUnlocked { toggleNavigation() } else toggleNavigation() }
+        binding.journeyNavigate.setOnClickListener { if (journey?.navigating != true) startNavigation() }
+        // Terminar siempre pregunta (o, sobre la pantalla de bloqueo, pide desbloquear).
+        binding.journeyEnd.setOnClickListener { (activity as? MainActivity)?.confirmEndNavigation() }
         binding.navBoard.setOnClickListener { onBoardTapped() }
         // Lo que tapa la tarjeta de la ruta (más con los pasos abiertos) no cuenta como mapa visible.
         binding.journeyCard.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateMapPadding() }
@@ -379,7 +383,6 @@ class MapFragment : Fragment() {
                         val isNew = it != null && it.journey != journey?.journey && !it.navigating
                         onNavigatingChanged(journey?.navigating == true, it?.navigating == true)
                         journey = it
-                        // Navegando, la pantalla no se apaga sola (como en cualquier navegador).
                         val window = requireActivity().window
                         if (it?.navigating == true && viewModel.navKeepScreenOn.value) {
                             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -446,11 +449,8 @@ class MapFragment : Fragment() {
     }
 
     /**
-     * Al terminar cualquier movimiento, si la pantalla enseña algo de fuera de
-     * Zaragoza, se devuelve dentro con una animación corta; si el centro ya está
-     * fuera del mapa, vuelve a Zaragoza entera. Se corrige al acabar y no
-     * limitando la cámara durante el movimiento, porque cambiar el límite a
-     * mitad de una animación la corta.
+     * Al acabar un movimiento, devuelve la vista dentro de Zaragoza. Se corrige al
+     * final porque cambiar el límite a mitad de una animación la corta.
      */
     private fun keepInsideArea(map: MapLibreMap) {
         val view = _binding?.mapView ?: return
@@ -489,11 +489,8 @@ class MapFragment : Fragment() {
 
     /** Un giro de pocos grados casi siempre es sin querer (al pellizcar): se endereza. */
     /**
-     * Gestos como en CoMaps o Google Maps: girar y hacer zoom a la vez (MapLibre,
-     * por defecto, bloquea el giro al pellizcar y le pide 25° para empezar), el
-     * giro empieza antes, e inclinar pide un arrastre vertical más claro para
-     * que, con el mapa en 3D, girar no se convierta en inclinar. Girar con los
-     * dedos quita el modo brújula: si no, la brújula deshace el giro al momento.
+     * Gestos como en CoMaps o Google Maps: girar y hacer zoom a la vez, giro que empieza
+     * antes e inclinar sólo con un arrastre vertical claro. Girar quita la brújula.
      */
     private fun tuneGestures(map: MapLibreMap) {
         val density = resources.displayMetrics.density
@@ -507,6 +504,23 @@ class MapFragment : Fragment() {
             pixelDeltaThreshold = TILT_THRESHOLD_DP * density
             maxShoveAngle = TILT_MAX_ANGLE_DEGREES
         }
+        // El gesto de MapLibre se para en 60°: después de él, se aplica la inclinación
+        // de verdad (misma sensibilidad: 0,1° por píxel) hasta MAX_TILT.
+        map.addOnShoveListener(object : MapLibreMap.OnShoveListener {
+            private var startTilt = 0.0
+
+            override fun onShoveBegin(detector: org.maplibre.android.gestures.ShoveGestureDetector) {
+                startTilt = map.cameraPosition.tilt
+            }
+
+            override fun onShove(detector: org.maplibre.android.gestures.ShoveGestureDetector) {
+                val unlock = pitchUnlock ?: return
+                val tilt = (startTilt - SHOVE_DEGREES_PER_PIXEL * detector.deltaPixelsSinceStart).coerceIn(0.0, MAX_TILT)
+                if (runCatching { unlock.setPitch(tilt) }.isFailure) pitchUnlock = null
+            }
+
+            override fun onShoveEnd(detector: org.maplibre.android.gestures.ShoveGestureDetector) = Unit
+        })
         map.addOnRotateListener(object : MapLibreMap.OnRotateListener {
             override fun onRotateBegin(detector: org.maplibre.android.gestures.RotateGestureDetector) {
                 if (!headingMode) return
@@ -529,6 +543,7 @@ class MapFragment : Fragment() {
     private fun tunePerformance(map: MapLibreMap) {
         map.tileLodPitchThreshold = Math.toRadians(LOD_PITCH_DEGREES)
         map.tileLodScale = LOD_SCALE
+        map.tileLodMinRadius = LOD_MIN_RADIUS
         map.prefetchZoomDelta = PREFETCH_ZOOM_DELTA
     }
 
@@ -661,8 +676,9 @@ class MapFragment : Fragment() {
         locateCentred = centred
         val button = binding.locate
         button.setImageResource(if (centred) R.drawable.ic_my_location else R.drawable.ic_location_searching)
+        // El icono dice si estás centrado (punto lleno) o no (mira vacía); el color es siempre el del botón.
         button.imageTintList = android.content.res.ColorStateList.valueOf(
-            MaterialColors.getColor(button, if (centred) androidx.appcompat.R.attr.colorPrimary else com.google.android.material.R.attr.colorOnSurfaceVariant),
+            MaterialColors.getColor(button, com.google.android.material.R.attr.colorOnPrimaryContainer),
         )
         androidx.core.view.ViewCompat.setStateDescription(button, getString(if (centred) R.string.locate_state_here else R.string.locate_state_away))
         if (animate) {
@@ -779,13 +795,11 @@ class MapFragment : Fragment() {
         val map = map ?: return
         pendingPlace = null
         val update = CameraUpdateFactory.newLatLngZoom(LatLng(place.position.latitude, place.position.longitude), place.zoom)
-        // Animación corta: se ve a dónde salta, pero llega casi al instante.
         if (animate) map.animateCamera(update, PLACE_ANIMATION_MS) else map.moveCamera(update)
     }
 
     private fun render(state: StopsUiState) {
         val binding = _binding ?: return
-        // Píldora de estado: la hora o un error corto; el detalle, para lectores de pantalla.
         when {
             manualRefresh == ManualRefresh.REQUESTED && state.refreshing -> manualRefresh = ManualRefresh.RUNNING
             manualRefresh == ManualRefresh.RUNNING && !state.refreshing -> {
@@ -803,7 +817,6 @@ class MapFragment : Fragment() {
         }
         binding.progress.isVisible = state.refreshing
         binding.statusIcon.isVisible = !state.refreshing
-        // Con algo fallando, un triángulo en vez de las flechas: se entiende sin leer.
         binding.statusIcon.setImageResource(if (state.lastError != null || state.partialFailure) R.drawable.ic_warning else R.drawable.ic_refresh)
         renderRiding(state.ridingBike)
         val time = state.lastRefreshMillis?.let { DateFormat.getTimeFormat(requireContext()).format(Date(it)) }
@@ -847,11 +860,8 @@ class MapFragment : Fragment() {
     }
 
     /**
-     * Paradas de [mode] que se dibujan. Con el recorrido de una línea en
-     * pantalla, sólo sus postes: lo demás (tranvía, Bizi, otros postes, también
-     * favoritos) distrae de la línea. Si no, un modo oculto con los chips sigue
-     * enseñando las favoritas y las paradas de una ruta: así se pueden tocar
-     * para ver sus tiempos.
+     * Paradas de [mode] que se dibujan: con una línea en pantalla, sólo sus postes; si no,
+     * un modo oculto sigue enseñando favoritas y paradas de la ruta.
      */
     private fun shownStops(mode: TransportMode, state: StopsUiState): List<Stop> =
         if (line?.route != null) {
@@ -943,7 +953,6 @@ class MapFragment : Fragment() {
         TooltipCompat.setTooltipText(binding.ridingSwitch, binding.ridingSwitch.contentDescription)
     }
 
-    /** Con el diagnóstico activado: cuántos servicios fallan ahora mismo (0 = no se ve). */
     /**
      * Con el diagnóstico activado, qué no funciona dicho para cualquiera:
      * "Tranvía sin datos · lo demás va bien". Una fuente de respaldo caída
@@ -1070,6 +1079,9 @@ class MapFragment : Fragment() {
     /** Inclinar el mapa la próxima vez que la cámara siga tu posición navegando. */
     private var navTiltPending = false
 
+    /** Acceso al motor para pasar de 60° (null: se queda en 60°). */
+    private var pitchUnlock: PitchUnlock? = null
+
     /** La inclinación actual la puso la navegación (ajuste "Mapa en 3D al navegar"), no un gesto. */
     private var tiltedByNavigation = false
 
@@ -1087,6 +1099,7 @@ class MapFragment : Fragment() {
             trackCamera()
         } else {
             navTiltPending = false
+            following = false
             val map = map ?: return
             // Al terminar, plano sólo si lo inclinó la navegación (ajuste 3D); si lo inclinaste tú, se queda.
             val flat = CameraPosition.Builder(map.cameraPosition)
@@ -1101,13 +1114,8 @@ class MapFragment : Fragment() {
         }
     }
 
-    private fun toggleNavigation() {
-        val shown = journey ?: return
-        if (shown.navigating) {
-            viewModel.stopNavigation()
-            following = false
-            return
-        }
+    private fun startNavigation() {
+        if (journey == null) return
         val activity = activity as? MainActivity
         if (!requireContext().appContainer.deviceLocation.hasPermission()) {
             showHint(getString(R.string.nav_need_location), R.drawable.ic_my_location)
@@ -1127,7 +1135,7 @@ class MapFragment : Fragment() {
     private fun renderNavigation() {
         val binding = _binding ?: return
         val extras = NavExtras(onboard, departures, viewModel.biziPass.value, System.currentTimeMillis())
-        NavigationCard.render(binding, journey, progress, biziByNumber(lastState?.allStops.orEmpty()), extras, boardAction())
+        NavigationCard.render(binding, journey, progress, biziByNumber(lastState?.allStops.orEmpty()), extras, boardAction(), locked)
     }
 
     /** Qué ofrece el botón de la tarjeta: subir al vehículo que toca o, con la bici cogida, dejarla. */
@@ -1157,7 +1165,7 @@ class MapFragment : Fragment() {
         locked = value
         placesControl?.hidden = value
         placesControl?.render()
-        binding.journeyClose.isVisible = !value
+        renderNavigation()
         if (value) {
             binding.searchBar.showAnimated(false)
             binding.filtersRow.showAnimated(false)
@@ -1220,7 +1228,6 @@ class MapFragment : Fragment() {
         TransitionManager.beginDelayedTransition(binding.root as ViewGroup, AutoTransition().setDuration(200))
         scroll.isVisible = expand
         binding.journeySteps.setIconResource(if (expand) R.drawable.ic_expand_less else R.drawable.ic_expand_more)
-        // Que la lista de tramos no tape más de media pantalla.
         scroll.layoutParams = scroll.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
         if (expand) scroll.capHeight(0.45)
     }
@@ -1316,7 +1323,6 @@ class MapFragment : Fragment() {
 
     private fun showOutsideHint() = showHint(getString(R.string.locate_outside), R.drawable.ic_my_location)
 
-    // MapView necesita que se le reenvíe el ciclo de vida.
     override fun onStart() {
         super.onStart()
         _binding?.mapView?.onStart()
@@ -1358,6 +1364,7 @@ class MapFragment : Fragment() {
         compassButton = null
         binding.mapView.onDestroy()
         map = null
+        pitchUnlock = null
         style = null
         renderedByMode.clear()
         _binding = null
@@ -1393,14 +1400,27 @@ class MapFragment : Fragment() {
         /** Al ir a tu ubicación con el botón (o al primer GPS). */
         const val LOCATE_ZOOM = 16.8
 
-        /** Inclinación del mapa navegando, y la máxima a mano (grados; 60 es el tope de MapLibre en Android). */
+        /**
+         * Inclinación del mapa navegando, y la máxima a mano (grados). CoMaps llega a 55°, pero con
+         * un campo de visión de 60° (MapLibre: 37°, y no deja cambiarlo): lo alto de la pantalla mira
+         * a 85° de la vertical. Con 70° aquí se mira a 88°: se ve igual de lejos sin llegar al
+         * horizonte (más allá, el motor carga teselas hasta 100 veces más lejos).
+         */
         const val NAV_TILT = 50.0
-        const val MAX_TILT = 60.0
+        const val MAX_TILT = 70.0
+        const val SHOVE_DEGREES_PER_PIXEL = 0.1
 
-        /** Rendimiento: 3D a partir de 8° de inclinación; menos detalle lejano desde 30°; precarga 2 niveles. */
+        /**
+         * Rendimiento: 3D a partir de 8° de inclinación; menos detalle lejano desde 30°; precarga 2 niveles.
+         * Detalle por distancia (en teselas del zoom del mapa; MapLibre: radio 3, escala 1): teselas de un
+         * nivel menos a partir de 1, de dos menos a partir de 2, de tres a partir de 4... Antes (radio 3,
+         * escala 1.5) era 2, 3.3, 6: a 70° se cargaba el doble de lejos con todo el detalle. Las paradas y
+         * los edificios solo vienen en teselas de zoom alto, así que también se quedan cerca.
+         */
         const val BUILDINGS_3D_TILT = 8.0
         const val LOD_PITCH_DEGREES = 30.0
-        const val LOD_SCALE = 1.5
+        const val LOD_SCALE = 2.0
+        const val LOD_MIN_RADIUS = 2.0
         const val PREFETCH_ZOOM_DELTA = 2
 
         /** Gestos (ver tuneGestures): giro desde 10° (MapLibre: 15,3°); inclinar, 28 dp en vertical (±15°). */

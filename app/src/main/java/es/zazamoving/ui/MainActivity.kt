@@ -4,25 +4,23 @@ import android.Manifest
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.IntentFilter
-import android.view.WindowManager
 import android.content.Intent
-import com.google.android.material.snackbar.Snackbar
-import es.zazamoving.ui.places.PlaceImporter
-import es.zazamoving.ui.common.WhatsNew
-import androidx.core.content.IntentCompat
-import android.net.Uri
-import android.os.Bundle
-import androidx.core.content.ContextCompat
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.transition.AutoTransition
 import android.transition.TransitionManager
+import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -33,6 +31,8 @@ import androidx.fragment.app.commit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import es.zazamoving.R
 import es.zazamoving.appContainer
 import es.zazamoving.applyChosenColor
@@ -40,10 +40,13 @@ import es.zazamoving.core.alerts.Alerts
 import es.zazamoving.core.places.SavedPlace
 import es.zazamoving.core.transport.Freshness
 import es.zazamoving.databinding.ActivityMainBinding
+import es.zazamoving.navigation.NavigationStatus
 import es.zazamoving.ui.alerts.AlertsFragment
+import es.zazamoving.ui.common.WhatsNew
 import es.zazamoving.ui.favourites.FavouritesFragment
 import es.zazamoving.ui.journey.JourneyFragment
 import es.zazamoving.ui.map.MapFragment
+import es.zazamoving.ui.places.PlaceImporter
 import es.zazamoving.ui.places.PlacePoint
 import es.zazamoving.ui.places.PlaceSearchFragment
 import es.zazamoving.ui.settings.SettingsFragment
@@ -53,7 +56,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Una sola actividad con cinco pestañas (mapa, cerca/buscar, favoritos, avisos, ajustes). Los
@@ -103,6 +108,8 @@ class MainActivity : AppCompatActivity() {
         }
         openStopFrom(intent)
         if (savedInstanceState == null && !importFrom(intent)) openSharedFrom(intent)
+        endNavigationFrom(intent)
+        onBackPressedDispatcher.addCallback(this, navigatingBack)
         // Tras actualizar, una vez: las novedades (no sobre la pantalla de bloqueo).
         if (savedInstanceState == null) {
             lifecycleScope.launch { if (!_lockScreen.value) WhatsNew.showIfUpdated(this@MainActivity, appContainer.preferences) }
@@ -144,6 +151,8 @@ class MainActivity : AppCompatActivity() {
             viewModel.shownJourney.collect { journey ->
                 setShownOverLockScreen(journey?.navigating == true)
                 updateLockScreen()
+                navigatingBack.isEnabled = journey?.navigating == true
+                if (journey?.navigating != true) endDialog?.dismiss()
             }
         }
 
@@ -240,6 +249,60 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    // --- Terminar la ruta ---
+
+    private var endDialog: androidx.appcompat.app.AlertDialog? = null
+
+    /**
+     * Terminar la ruta nunca va de un solo toque (tarjeta o notificación):
+     * se pregunta antes. Sobre la pantalla de bloqueo, desbloquear ya es la
+     * confirmación (en el bolsillo no se desbloquea sin querer).
+     */
+    fun confirmEndNavigation() {
+        lifecycleScope.launch {
+            // Abierta desde la notificación con la app recién creada, el viaje tarda un momento en cargarse.
+            withTimeoutOrNull(RESTORE_WAIT_MILLIS) { viewModel.shownJourney.first { it?.navigating == true } } ?: return@launch
+            if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+                requestUnlock { viewModel.stopNavigation() }
+                return@launch
+            }
+            if (endDialog?.isShowing == true) return@launch
+            val onBike = viewModel.navOnboard.value?.mode == es.zazamoving.core.journey.LegMode.BIZI
+            endDialog = MaterialAlertDialogBuilder(this@MainActivity)
+                .setTitle(R.string.nav_end_title)
+                .setMessage(if (onBike) R.string.nav_end_message_bike else R.string.nav_end_message)
+                .setNegativeButton(R.string.nav_end_keep, null)
+                .setPositiveButton(R.string.nav_stop) { _, _ -> viewModel.stopNavigation() }
+                .show()
+        }
+    }
+
+    /** "Terminar" en la notificación abre la app en el mapa y pregunta. */
+    private fun endNavigationFrom(intent: Intent) {
+        if (intent.action != ACTION_END_NAVIGATION) return
+        intent.action = null
+        if (binding.bottomNavigation.selectedItemId != R.id.nav_map) binding.bottomNavigation.selectedItemId = R.id.nav_map
+        confirmEndNavigation()
+    }
+
+    /**
+     * Navegando, "atrás" no cierra la app (se perdería el seguimiento): cierra
+     * lo que haya abierto, vuelve al mapa y, desde el mapa, la manda al fondo.
+     * La ruta sigue en la notificación.
+     */
+    private val navigatingBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            when {
+                supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
+                binding.bottomNavigation.selectedItemId != R.id.nav_map -> binding.bottomNavigation.selectedItemId = R.id.nav_map
+                else -> {
+                    if (!_lockScreen.value) Toast.makeText(this@MainActivity, R.string.nav_keeps_going, Toast.LENGTH_SHORT).show()
+                    moveTaskToBack(true)
+                }
+            }
+        }
+    }
+
     /** Encender la pantalla o desbloquear cambia lo que se puede enseñar. */
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = updateLockScreen()
@@ -247,6 +310,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        NavigationStatus.appVisible = true
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -281,6 +345,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        NavigationStatus.appVisible = false
         unregisterReceiver(screenReceiver)
         super.onStop()
         // Navegando, la posición sigue (para la notificación y la estación Bizi alternativa).
@@ -312,6 +377,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         openStopFrom(intent)
         if (!importFrom(intent)) openSharedFrom(intent)
+        endNavigationFrom(intent)
     }
 
     /**
@@ -449,6 +515,10 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** Parada que abrir (StopKey codificada), desde el widget. */
         const val EXTRA_STOP = "es.zazamoving.STOP"
+
+        /** Desde el "Terminar" de la notificación de navegación. */
+        const val ACTION_END_NAVIGATION = "es.zazamoving.END_NAVIGATION"
+        private const val RESTORE_WAIT_MILLIS = 3_000L
 
         private const val TAG_MAP = "map"
         private const val TAG_LIST = "list"

@@ -24,14 +24,9 @@ import es.zazamoving.ui.journey.JourneyViews
 import com.google.android.material.R as MR
 
 /**
- * Las paradas del bus o tranvía en la navegación, como en la pantalla de
- * dentro del vehículo: una línea del color del modo con un punto por parada.
- * La anterior, apagada; la próxima, destacada; unas pocas más; las que faltan
- * en medio, resumidas con la línea discontinua; y la de bajada, como destino.
- * Esperando, la primera es la de subida.
- *
- * Sólo se rehace cuando cambian las paradas (no en cada lectura del GPS), con
- * un fundido corto: antes la lista de texto se borraba y volvía a salir.
+ * Paradas del bus o tranvía navegando, como la pantalla del vehículo: anterior
+ * apagada, próxima destacada, unas pocas más y la bajada como destino. Sólo se
+ * rehace si cambian las paradas.
  */
 object StopTimeline {
     /** Paradas normales que se enseñan tras la próxima, antes de resumir. */
@@ -45,7 +40,7 @@ object StopTimeline {
         val stops = now.upcomingStops
         val show = leg != null && stops.isNotEmpty() && (now.phase == NavPhase.RIDING || now.phase == NavPhase.WAITING)
         list.isVisible = show
-        if (!show || leg == null) {
+        if (!show) {
             list.tag = null
             return
         }

@@ -3,10 +3,8 @@ package es.zazamoving.core.journey
 import es.zazamoving.core.streets.StreetRoute
 
 /**
- * Los tramos a pie que vienen sin trazado (los de las rutas de bus calculadas
- * en el móvil, o algún tramo suelto de Transitous) se dibujarían en línea
- * recta, cruzando manzanas. Aquí se les pone el trazado por las calles; las
- * horas no cambian (ya contaban con el rodeo).
+ * Da trazado por las calles a los tramos a pie que vienen en línea recta, sin cambiar
+ * sus horas.
  */
 object WalkShapes {
     /** Más corto que esto, la línea recta ya vale. */

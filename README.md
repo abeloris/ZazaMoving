@@ -23,13 +23,27 @@ a [Transitous](https://transitous.org).
 
 ## Compilar
 
-Hace falta JDK 21 y el Android SDK (`platforms;android-37`).
+Hace falta JDK 17 o posterior y el Android SDK (`platforms;android-37`).
 
 ```bash
-./gradlew :core:test        # tests
+./gradlew test              # tests
 ./gradlew assembleDebug     # APK de pruebas
 ./gradlew assembleRelease   # APK de publicación (sin firmar)
 ```
+
+## Cómo está hecha
+
+- `core/`: Kotlin puro, sin Android y con tests. Lectores de cada fuente
+  (`zaragoza/`), planificador de bus (`bus/`), rutas en bici y a pie en el móvil
+  (`bike/`, `streets/`), seguimiento del viaje (`navigation/`) y ubicaciones (`places/`).
+- `app/`: la app Android. `data/` pide y guarda los datos, `ui/` son las
+  pantallas (vistas XML) y `navigation/` la notificación mientras se navega.
+- `tools/`: scripts que generan lo que va en `assets/` (red de bus, grafo de
+  calles, nombres de barrios) a partir del GTFS y de OpenStreetMap.
+
+Cada dato tiene una fuente principal y, si existe, una de respaldo: Bizi (GBFS →
+portal municipal), bus (Avanza → portal municipal) y tranvía (portal municipal →
+horario de Transitous). Si algo falla, la app dice qué y sigue con lo demás.
 
 ## Créditos
 

@@ -7,9 +7,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import es.zazamoving.core.Outcome
 import es.zazamoving.core.bus.BusNetwork
+import es.zazamoving.core.streets.StreetGraph
+import es.zazamoving.core.transport.TramStop
 import es.zazamoving.data.AlertsRepository
 import es.zazamoving.data.AppPreferences
-import es.zazamoving.core.streets.StreetGraph
 import es.zazamoving.data.ArrivalsRepository
 import es.zazamoving.data.LineRouteRepository
 import es.zazamoving.data.PoiRepository
@@ -23,15 +24,16 @@ import es.zazamoving.data.network.SharedLocationResolver
 import es.zazamoving.data.network.ZaragozaRemoteSource
 import es.zazamoving.data.network.getBytes
 import es.zazamoving.data.network.zazaHttpClient
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
-import java.io.File
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -59,7 +61,9 @@ class AppContainer(private val context: Context) {
 
     val stopRepository by lazy { StopRepository(zaragoza, database.stopDao(), preferences) }
 
-    val arrivalsRepository by lazy { ArrivalsRepository(zaragoza) }
+    val arrivalsRepository by lazy {
+        ArrivalsRepository(zaragoza, tramStopIds = { stopRepository.stops.first().filterIsInstance<TramStop>().map { it.key.apiId } })
+    }
 
     val alertsRepository by lazy { AlertsRepository(zaragoza, stopRepository, File(context.filesDir, "alerts.json")) }
 

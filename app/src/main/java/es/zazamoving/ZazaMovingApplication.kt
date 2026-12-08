@@ -38,11 +38,8 @@ class ZazaMovingApplication : Application() {
     }
 
     /**
-     * El icono de la app se cambia cuando no se ve ninguna pantalla suya. Al
-     * desactivar el icono con el que se abrió, Android cierra esa tarea: con la
-     * app delante, se cerraba de golpe al elegir un color. En segundo plano no
-     * se nota. También corrige el icono si no cuadra con el color guardado
-     * (p. ej. si se cerró la app antes de cambiarlo).
+     * Cambia el icono sólo sin ninguna pantalla a la vista: desactivar el alias con
+     * el que se abrió cierra la tarea. También lo corrige si no cuadra con el guardado.
      */
     private inner class IconWhenHidden : ActivityLifecycleCallbacks {
         private var started = 0

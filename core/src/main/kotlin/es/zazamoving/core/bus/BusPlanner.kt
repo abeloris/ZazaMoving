@@ -3,9 +3,9 @@ package es.zazamoving.core.bus
 import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.journey.Journey
 import es.zazamoving.core.journey.Leg
-import es.zazamoving.core.journey.WalkingPace
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.journey.LegPlace
+import es.zazamoving.core.journey.WalkingPace
 import es.zazamoving.core.transport.Arrival
 import es.zazamoving.core.transport.ArrivalEstimate
 import java.text.Normalizer

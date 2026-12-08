@@ -19,6 +19,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
 import es.zazamoving.R
 import es.zazamoving.ZazaMovingApplication
@@ -39,31 +40,47 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-/** Lo que enseña la notificación, y el botón "Terminar" de vuelta a la app. */
+/** Lo que enseña la notificación, y sus botones de vuelta a la app. */
 object NavigationStatus {
-    /** [chronometerSince]: con la bici cogida, desde cuándo (la notificación cuenta el tiempo sola). */
-    data class Shown(val text: NavText, val progressPercent: Int, val chronometerSince: Long? = null)
+    /** El botón de la tarjeta, también en la notificación (se puede usar sin desbloquear). */
+    enum class QuickAction { BOARD_BIKE, BOARD_BUS, BOARD_TRAM, LEAVE_BIKE }
+
+    /**
+     * [chronometerSince]: con la bici cogida, desde cuándo (la notificación
+     * cuenta el tiempo sola). [legs]: modo y duración de cada tramo (la barra
+     * por tramos de Android 16); [legIndex], el tramo en el que se va.
+     */
+    data class Shown(
+        val text: NavText,
+        val progressPercent: Int,
+        val chronometerSince: Long? = null,
+        val action: QuickAction? = null,
+        val legs: List<Pair<LegMode, Long>> = emptyList(),
+        val legIndex: Int = 0,
+    )
 
     private val _state = MutableStateFlow<Shown?>(null)
     val state: StateFlow<Shown?> = _state.asStateFlow()
 
-    private val _stopRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val stopRequests: SharedFlow<Unit> = _stopRequests.asSharedFlow()
+    private val _quickActions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val quickActions: SharedFlow<Unit> = _quickActions.asSharedFlow()
+
+    /** La app está a la vista (también sobre la pantalla de bloqueo): los avisos que ya se ven en el mapa no suenan. */
+    @Volatile
+    var appVisible = false
 
     fun update(value: Shown?) {
         _state.value = value
     }
 
-    internal fun requestStop() {
-        _stopRequests.tryEmit(Unit)
+    internal fun requestQuickAction() {
+        _quickActions.tryEmit(Unit)
     }
 }
 
 /**
- * Servicio en primer plano mientras se navega: enseña la notificación de
- * navegación (qué toca, paradas, llegada) y mantiene viva la app para que el
- * seguimiento siga con la pantalla apagada o desde otra app. No pide
- * ubicación por su cuenta: la usa la app, que con él sigue en marcha.
+ * Servicio en primer plano mientras se navega: la notificación y la app viva con la
+ * pantalla apagada. La ubicación la pide la app, no el servicio.
  */
 class NavigationService : Service() {
 
@@ -73,9 +90,10 @@ class NavigationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            NavigationStatus.requestStop()
-            stopSelf()
+        if (intent?.action == ACTION_QUICK) {
+            NavigationStatus.requestQuickAction()
+            // Sin navegación en marcha (la app se cerró), el servicio no tiene nada que hacer.
+            if (NavigationStatus.state.value == null) stopSelf()
             return START_NOT_STICKY
         }
         ensureChannel(this)
@@ -112,27 +130,27 @@ class NavigationService : Service() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val stop = PendingIntent.getService(
+        // "Terminar" no termina sin más: abre la app, que pregunta (o pide desbloquear). Así no se corta sin querer.
+        val end = PendingIntent.getActivity(
             this, 1,
-            Intent(this, NavigationService::class.java).setAction(ACTION_STOP),
+            Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_END_NAVIGATION).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val text = shown?.text
-        val detail = text?.details?.joinToString(" · ").orEmpty()
-        val expanded = listOfNotNull(detail.ifEmpty { null }, text?.stopsLine).joinToString("\n")
         val mode = text?.mode ?: LegMode.WALK
         val since = shown?.chronometerSince
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val detail = text?.details?.joinToString(" · ").orEmpty()
+        // Arriba, junto al nombre de la app: lo gastado en Bizi y la hora de llegada.
+        val header = listOfNotNull(text?.biziCost, text?.let { NavTexts.arrival(this, it) }).joinToString(" · ")
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_navigation)
             // El color del tema elegido en ajustes, como el resto de la app.
             .setColor((application as ZazaMovingApplication).startup.color.seed.toInt())
             .setLargeIcon(modeBadge(mode))
             .setContentTitle(text?.instruction ?: getString(R.string.nav_channel))
             .setContentText(detail)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
-            .setProgress(100, shown?.progressPercent ?: 0, shown == null)
+            .setSubText(header.ifEmpty { null })
             .setContentIntent(open)
-            .addAction(R.drawable.ic_close, getString(R.string.nav_stop), stop)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -140,11 +158,48 @@ class NavigationService : Service() {
             .setShowWhen(since != null)
             .setUsesChronometer(since != null)
             .setWhen(since ?: System.currentTimeMillis())
-            .setSubText(text?.biziCost)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .build()
+            // Android 16: se queda arriba en la pantalla de bloqueo y con una píldora en la barra de estado.
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText(text?.chip)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && shown != null && shown.legs.isNotEmpty()) {
+            // La barra por tramos, cada uno de su color, con el icono del modo avanzando por ella.
+            val segments = shown.legs.map { (legMode, millis) ->
+                NotificationCompat.ProgressStyle.Segment((millis / 1_000).toInt().coerceAtLeast(1))
+                    .setColor(ContextCompat.getColor(this, JourneyViews.color(legMode)))
+            }
+            val total = segments.sumOf { it.length }
+            builder.setStyle(
+                NotificationCompat.ProgressStyle()
+                    .setProgressSegments(segments)
+                    .setProgress(total * shown.progressPercent / 100)
+                    .setProgressTrackerIcon(IconCompat.createWithBitmap(modeBadge(mode))),
+            )
+            // Con esta barra no cabe un texto largo: lo de las paradas va en la misma línea.
+            text?.stopsLine?.let { builder.setContentText(listOf(detail, it).filter { part -> part.isNotEmpty() }.joinToString(" · ")) }
+        } else {
+            val expanded = listOfNotNull(detail.ifEmpty { null }, text?.stopsLine).joinToString("\n")
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
+                .setProgress(100, shown?.progressPercent ?: 0, shown == null)
+        }
+        shown?.action?.let { action ->
+            val quick = PendingIntent.getService(
+                this, 2,
+                Intent(this, NavigationService::class.java).setAction(ACTION_QUICK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val (label, icon) = when (action) {
+                NavigationStatus.QuickAction.BOARD_BIKE -> R.string.nav_board_bike to JourneyViews.icon(LegMode.BIZI)
+                NavigationStatus.QuickAction.BOARD_BUS -> R.string.nav_board_bus to JourneyViews.icon(LegMode.BUS)
+                NavigationStatus.QuickAction.BOARD_TRAM -> R.string.nav_board_tram to JourneyViews.icon(LegMode.TRAM)
+                NavigationStatus.QuickAction.LEAVE_BIKE -> R.string.nav_leave_bike to R.drawable.ic_parking
+            }
+            builder.addAction(icon, getString(label), quick)
+        }
+        builder.addAction(R.drawable.ic_close, getString(R.string.nav_stop), end)
+        return builder.build()
     }
 
     /** El icono del modo en un círculo de su color, igual que en los tramos de la ruta. */
@@ -162,9 +217,14 @@ class NavigationService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "navigation"
+        /**
+         * Importancia normal (antes baja, canal "navigation"): las silenciosas
+         * muchos móviles las esconden en la pantalla de bloqueo. Sigue sin sonar.
+         */
+        private const val CHANNEL_ID = "navigation_now"
+        private const val OLD_CHANNEL_ID = "navigation"
         private const val NOTIFICATION_ID = 42
-        private const val ACTION_STOP = "es.zazamoving.navigation.STOP"
+        private const val ACTION_QUICK = "es.zazamoving.navigation.QUICK"
         private const val ALERTS_CHANNEL_ID = "trip_alerts"
         private const val ALERT_NOTIFICATION_ID = 43
 
@@ -220,11 +280,16 @@ class NavigationService : Service() {
         }
 
         private fun ensureChannel(context: Context) {
-            val channel = NotificationChannel(CHANNEL_ID, context.getString(R.string.nav_channel), NotificationManager.IMPORTANCE_LOW).apply {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val channel = NotificationChannel(CHANNEL_ID, context.getString(R.string.nav_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.nav_channel_detail)
                 setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            manager.createNotificationChannel(channel)
+            manager.deleteNotificationChannel(OLD_CHANNEL_ID)
         }
     }
 }

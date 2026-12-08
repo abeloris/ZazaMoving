@@ -1,0 +1,8 @@
+Navegación más clara: hora de llegada arriba, qué toca en grande y botón grande para subir al bus o coger la bici.
+«Terminar» pregunta antes, y «atrás» ya no corta la ruta.
+Desde la notificación puedes decir que has subido al bus sin desbloquear. En Android 16, barra por tramos y aviso en la barra de estado.
+Al llegar con el móvil en el bolsillo, te avisa.
+Favoritos en dos pestañas: tus paradas, con sus tiempos en directo, y tus ubicaciones. Todo se ordena arrastrando.
+Ficha de parada, Cerca, Avisos y mapa renovados: lo importante, arriba y en grande.
+Antes de quitar una favorita o borrar una ubicación, la app pregunta.
+Si el tranvía no da tiempos en directo, verás su horario previsto.

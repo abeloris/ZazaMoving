@@ -9,10 +9,10 @@ import android.view.animation.OvershootInterpolator
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.shape.RelativeCornerSize
@@ -258,10 +258,8 @@ class PlacesControl(
     }
 
     /**
-     * Lista de ubicaciones guardadas: un toque y la cámara va allí. Pensada
-     * para muchas: sólo crea las filas a la vista, las carpetas se abren y
-     * cierran (con muchos sitios empiezan cerradas) y, con bastantes, hay
-     * buscador (sin tildes, por nombre o carpeta).
+     * Lista de ubicaciones: un toque y la cámara va allí. Pensada para muchas: carpetas
+     * plegables y buscador sin tildes.
      */
     fun showPicker(folder: String? = null) {
         val sheet = BottomSheetDialog(context)

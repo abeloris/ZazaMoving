@@ -4,15 +4,13 @@ import es.zazamoving.core.Outcome
 import es.zazamoving.core.bus.BusNetwork
 import es.zazamoving.core.bus.LineRoute
 import es.zazamoving.data.network.ZaragozaRemoteSource
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Recorridos de las líneas de bus. Las urbanas salen de la red que va dentro
- * de la app (GTFS de Avanza): al momento, sin red y con su color oficial. Las
- * de barrio rural no están en ese GTFS y se piden al portal municipal. Lo
- * leído se queda en memoria: los trazados no cambian mientras la app está abierta.
+ * Recorridos de bus: los urbanos del GTFS incluido (sin red, con su color oficial);
+ * los rurales, del portal municipal. Se quedan en memoria.
  */
 class LineRouteRepository(
     private val network: suspend () -> BusNetwork?,

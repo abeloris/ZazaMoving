@@ -1,63 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Novedades de la versión: sale una vez tras actualizar (WhatsNew). -->
+<!--
+    Novedades de la versión (WhatsNew): compacta, para no asustar al abrir la
+    app. Cabecera en una fila, la lista corta y dos botones; "Versiones
+    anteriores" despliega debajo las de antes, con su propio desplazamiento.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingBottom="24dp">
+    android:paddingHorizontal="20dp"
+    android:paddingBottom="16dp">
 
     <com.google.android.material.bottomsheet.BottomSheetDragHandleView
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <!-- Icono sobre una forma "galleta" de Material 3 Expressive. -->
-    <FrameLayout
-        android:layout_width="88dp"
-        android:layout_height="88dp"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/bg_cookie"
-        android:backgroundTint="?attr/colorPrimaryContainer">
-
-        <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_place_celebration"
-            app:tint="?attr/colorOnPrimaryContainer" />
-    </FrameLayout>
-
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/whats_new_title"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/version"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+        <!-- Icono sobre una forma "galleta" de Material 3 Expressive. -->
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_cookie"
+            android:backgroundTint="?attr/colorPrimaryContainer">
 
-    <!-- Una tarjeta con una fila por novedad. -->
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_place_celebration"
+                app:tint="?attr/colorOnPrimaryContainer" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/whats_new_title"
+                android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+            <TextView
+                android:id="@+id/version"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Las novedades de esta versión, en una tarjeta. -->
     <LinearLayout
         android:id="@+id/items"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:orientation="vertical" />
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_tile"
+        android:orientation="vertical"
+        android:paddingVertical="6dp" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/close"
-        style="@style/Widget.Material3Expressive.Button"
+    <!-- Versiones anteriores: plegadas hasta que se piden. -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/history_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:text="@string/whats_new_ok" />
+        android:layout_marginTop="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/history"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/show_history"
+            style="@style/Widget.Material3Expressive.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/whats_new_history"
+            app:icon="@drawable/ic_expand_more"
+            app:iconGravity="end" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/close"
+            style="@style/Widget.Material3Expressive.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/whats_new_ok" />
+    </LinearLayout>
 </LinearLayout>

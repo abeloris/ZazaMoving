@@ -63,8 +63,9 @@ class ZaragozaParserTest {
         assertEquals(2, arrivals.arrivals.size)
         assertEquals(ArrivalEstimate.InMinutes(5), arrivals.arrivals.first().estimate)
         assertEquals(java.time.LocalDateTime.parse("2026-11-28T19:08:01"), arrivals.updatedAt)
-        // Los avisos reales van primero; los fijos (que empiezan por ".") al final.
+        // Sólo los avisos reales: los fijos (que empiezan por ".") no.
         assertTrue(arrivals.messages.first().startsWith("POR MANIFESTACION"))
+        assertTrue(arrivals.messages.none { it.startsWith(".") || "QR" in it })
     }
 
     @Test

@@ -7,6 +7,8 @@ import es.zazamoving.core.alerts.AlertsSnapshot
 import es.zazamoving.core.alerts.ServiceAlert
 import es.zazamoving.core.transport.BusStop
 import es.zazamoving.data.network.ZaragozaRemoteSource
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,8 +23,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
 
 /** Avisos guardados más lo que está pasando ahora con cada fuente. */
 data class AlertsState(
@@ -33,14 +33,8 @@ data class AlertsState(
 )
 
 /**
- * Avisos de servicio de las dos fuentes (paneles del tranvía y alteraciones
- * de Avanza).
- *
- * Cada fuente se refresca por su cuenta y a su ritmo ([maxAge]): los paneles
- * del tranvía cambian en minutos, los desvíos de bus en horas. Lo leído se
- * guarda en disco y se enseña al momento al abrir la app; un fallo de una
- * fuente deja sus avisos anteriores y no toca las otras. Va en su propio
- * ámbito: salir de la pantalla no corta una lectura lenta a medias.
+ * Avisos del tranvía (paneles) y del bus (Avanza). Cada fuente se refresca a su
+ * ritmo ([maxAge]) y se guarda en disco; si una falla, conserva sus avisos.
  */
 class AlertsRepository(
     private val remote: ZaragozaRemoteSource,

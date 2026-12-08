@@ -5,12 +5,12 @@ import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.transport.Arrival
 import es.zazamoving.core.transport.ArrivalEstimate
+import java.io.File
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.time.ZonedDateTime
 
 class BusPlannerTest {
 

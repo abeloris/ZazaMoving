@@ -7,8 +7,6 @@ class StreetRoute(
     val shape: List<Coordinates>,
     val meters: Double,
     val seconds: Double,
-    /** Los tramos del grafo por los que va (para pruebas y diagnóstico). */
-    internal val edges: IntArray = IntArray(0),
 ) {
     internal companion object {
         /**
@@ -23,7 +21,7 @@ class StreetRoute(
             shape += to
             val access = from.distanceTo(shape[1]) + shape[shape.size - 2].distanceTo(to)
             val meters = access + path.sumOf { graph.edgeMeters[it].toDouble() }
-            return StreetRoute(shape, meters, seconds + access / accessMps, path)
+            return StreetRoute(shape, meters, seconds + access / accessMps)
         }
     }
 }

@@ -33,10 +33,10 @@ import es.zazamoving.ui.common.TRANSITOUS_SOURCES_URL
 import es.zazamoving.ui.common.openUrl
 import es.zazamoving.ui.common.setCheckedQuietly
 import es.zazamoving.ui.connection.ConnectionSheetFragment
-import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlinx.coroutines.launch
 
-/** Ajustes: apariencia, rutas, navegación, mapa, diagnóstico y fuentes de datos. */
+/** Ajustes: rutas, navegación y mapa (lo que más se toca) arriba; apariencia, diagnóstico y fuentes de datos después. */
 class SettingsFragment : Fragment() {
 
     private var _binding: FragmentSettingsBinding? = null
@@ -63,6 +63,10 @@ class SettingsFragment : Fragment() {
             button.ellipsize = null
         }
         binding.sources.setOnClickListener { openUrl(TRANSITOUS_SOURCES_URL) }
+        binding.version.text = getString(R.string.settings_version, es.zazamoving.BuildConfig.VERSION_NAME)
+        binding.version.setOnClickListener {
+            (activity as? androidx.appcompat.app.AppCompatActivity)?.let { es.zazamoving.ui.common.WhatsNew.show(it) }
+        }
         binding.openDiagnostics.setOnClickListener { ConnectionSheetFragment.show(parentFragmentManager) }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

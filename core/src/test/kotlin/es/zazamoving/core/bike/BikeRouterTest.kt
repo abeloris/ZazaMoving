@@ -2,13 +2,13 @@ package es.zazamoving.core.bike
 
 import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.streets.StreetGraph
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 class BikeRouterTest {
     private val highways = listOf("primary", "cycleway", "residential", "footway", "trunk")

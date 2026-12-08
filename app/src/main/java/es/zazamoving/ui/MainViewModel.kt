@@ -10,9 +10,10 @@ import es.zazamoving.core.DataError
 import es.zazamoving.core.Outcome
 import es.zazamoving.core.bus.LineRoute
 import es.zazamoving.core.geo.Coordinates
-import es.zazamoving.core.journey.Journey
+import es.zazamoving.core.geo.GeoBounds
 import es.zazamoving.core.geocode.Poi
 import es.zazamoving.core.geocode.PoiDetails
+import es.zazamoving.core.journey.Journey
 import es.zazamoving.core.journey.JourneyCodec
 import es.zazamoving.core.journey.PlanOptions
 import es.zazamoving.core.journey.WalkingPace
@@ -20,16 +21,13 @@ import es.zazamoving.core.navigation.BiziPass
 import es.zazamoving.core.navigation.LiveDepartures
 import es.zazamoving.core.navigation.NavProgress
 import es.zazamoving.core.navigation.Onboard
-import es.zazamoving.core.places.PlaceFolder
-import es.zazamoving.core.places.SavedPlace
 import es.zazamoving.core.places.ImportPlan
-import es.zazamoving.core.geo.GeoBounds
 import es.zazamoving.core.places.ImportedPlace
-import es.zazamoving.core.places.PlaceImport
 import es.zazamoving.core.places.PlaceExport
+import es.zazamoving.core.places.PlaceFolder
+import es.zazamoving.core.places.PlaceImport
+import es.zazamoving.core.places.SavedPlace
 import es.zazamoving.core.search.StopSearch
-import es.zazamoving.navigation.NavEvent
-import es.zazamoving.navigation.NavigationController
 import es.zazamoving.core.transport.Stop
 import es.zazamoving.core.transport.StopArrivals
 import es.zazamoving.core.transport.StopKey
@@ -38,7 +36,12 @@ import es.zazamoving.data.AppPreferences
 import es.zazamoving.data.MapFraming
 import es.zazamoving.data.ThemeColor
 import es.zazamoving.data.ThemeMode
+import es.zazamoving.navigation.NavEvent
+import es.zazamoving.navigation.NavigationController
+import es.zazamoving.navigation.NavigationService
+import es.zazamoving.navigation.NavigationStatus
 import es.zazamoving.ui.places.PlacePoint
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -52,7 +55,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Un viaje elegido en el planificador, para dibujarlo en el mapa. Con
@@ -323,6 +325,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         navigation.start()
     }
 
+    /**
+     * La app se cierra del todo (p. ej. quitándola de recientes) navegando:
+     * sin ella la notificación se quedaría congelada, así que se quita. El
+     * viaje queda guardado y la navegación sigue al volver a abrir la app.
+     */
+    override fun onCleared() {
+        if (_shownJourney.value?.navigating == true) {
+            NavigationStatus.update(null)
+            NavigationService.stop(getApplication())
+        }
+        super.onCleared()
+    }
+
     fun stopNavigation(save: Boolean = true) {
         navigation.stop()
         val shown = _shownJourney.value
@@ -514,6 +529,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun reorderPlaces(order: List<Pair<String, String>>) = save { reorderPlaces(order) }
 
     fun updatePlace(id: String, name: String, icon: String, folder: String) = save { updatePlace(id, SavedPlace.cleanName(name), icon, SavedPlace.cleanName(folder)) }
+
+    val favouritesOrder: StateFlow<List<String>> =
+        preferences.favouritesOrder.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val favouritesNearbyFirst: StateFlow<Boolean> =
+        preferences.favouritesNearbyFirst.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setFavouritesNearbyFirst(value: Boolean) = save { setFavouritesNearbyFirst(value) }
+
+    /** Orden nuevo tras arrastrar: se guarda y desde ese momento manda "tu orden". */
+    fun reorderFavourites(keys: List<String>) = save {
+        setFavouritesOrder(keys)
+        setFavouritesNearbyFirst(false)
+    }
 
     val placesAsButtons: StateFlow<Boolean> =
         preferences.placesAsButtons.stateIn(viewModelScope, SharingStarted.Eagerly, false)

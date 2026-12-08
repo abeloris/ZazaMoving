@@ -17,14 +17,39 @@
     <string name="list_empty">Aún no hay paradas. Desliza hacia abajo para cargarlas.</string>
     <string name="list_header_nearby">Más cercanas</string>
     <string name="list_header_no_location">Activa la ubicación para ver las más cercanas</string>
-    <string name="favourites_empty">Pulsa ★ en una parada para tenerla aquí.</string>
+    <string name="favourites_empty">Toca ★ en una parada para ver aquí sus tiempos.</string>
 
     <string name="favourite_add">Añadir a favoritos</string>
     <string name="favourite_remove">Quitar de favoritos</string>
+    <string name="favourite_remove_title">¿Quitar «%1$s» de favoritos?</string>
+    <string name="favourite_remove_action">Quitar</string>
+    <string name="favourites_tab_stops">Paradas</string>
+    <string name="favourites_tab_places">Ubicaciones</string>
+    <plurals name="favourite_stops_count">
+        <item quantity="one">%d parada</item>
+        <item quantity="other">%d paradas</item>
+    </plurals>
+    <plurals name="places_count">
+        <item quantity="one">%d ubicación</item>
+        <item quantity="other">%d ubicaciones</item>
+    </plurals>
+    <string name="tram_schedule_note">Horario previsto: ahora el tranvía no da tiempos en directo.</string>
+    <string name="tram_times_scheduled">%1$s (horario)</string>
+    <string name="favourite_options">Opciones de la parada</string>
+    <string name="favourite_docks_short">Libres</string>
+    <string name="favourite_no_times">Sin tiempos ahora</string>
+    <string name="favourite_no_live">Sin tiempos en directo</string>
+    <string name="favourite_loading">Cargando tiempos…</string>
+    <string name="favourite_bus_post">Poste %1$s</string>
+    <string name="favourite_sort_nearby">Cercanía</string>
+    <string name="favourite_sort_mine">Tu orden</string>
+    <string name="favourite_sort_description">Ordenadas por %1$s. Tocar para cambiar</string>
+    <string name="favourite_sorted_mine">Ahora en tu orden</string>
+    <string name="place_directions">Cómo llegar a %1$s</string>
     <string name="locate_me">Mi ubicación</string>
     <string name="locate_state_here">El mapa está en tu ubicación</string>
     <string name="locate_state_away">El mapa está en otro sitio</string>
-    <string name="locate_outside">Estás fuera de Zaragoza. Puedes moverte por el mapa con normalidad.</string>
+    <string name="locate_outside">Estás fuera de Zaragoza.</string>
     <string name="map_north_up">Norte arriba</string>
     <string name="map_follow_heading">Orientar el mapa con la brújula</string>
     <string name="map_heading_on">Mapa orientado con la brújula</string>
@@ -61,8 +86,6 @@
     <string name="arrival_at_stop">En la parada</string>
     <string name="arrival_no_estimate">Sin estimación</string>
     <string name="accessible">Accesible</string>
-    <string name="source_city">Fuente: Ayuntamiento de Zaragoza</string>
-    <string name="source_avanza">Fuente: Avanza Zaragoza</string>
 
     <string name="settings_theme">Tema</string>
     <string name="theme_light">Claro</string>
@@ -70,7 +93,7 @@
     <string name="saved_places">Ubicaciones guardadas</string>
     <string name="places_empty">Pulsa Añadir o mantén pulsado el mapa.</string>
     <string name="place_add_short">Añadir</string>
-    <string name="favourites_section_stops">Paradas y estaciones</string>
+    <string name="favourites_section_stops">Tus paradas</string>
 
     <string name="places_collapse">Ocultar ubicaciones</string>
     <string name="places_expand">Mostrar ubicaciones</string>
@@ -95,7 +118,7 @@
     <string name="folder_action_rename">Renombrar carpeta</string>
     <string name="folder_action_delete">Eliminar carpeta</string>
     <string name="folder_delete_title">¿Eliminar «%1$s»?</string>
-    <string name="places_drag_hint">Mantén pulsado para mover. Suelta sobre una carpeta para guardarla dentro.</string>
+    <string name="places_drag_hint">Mantén pulsado para mover. Suelta una ubicación en una carpeta para guardarla ahí.</string>
     <string name="folder_icon_default">Por defecto</string>
     <plurals name="folder_places">
         <item quantity="one">%d ubicación</item>
@@ -119,6 +142,7 @@
     <string name="place_saved">«%1$s» guardada</string>
     <string name="place_deleted">«%1$s» borrada</string>
     <string name="place_delete">Borrar</string>
+    <string name="place_delete_title">¿Borrar «%1$s»?</string>
     <string name="save">Guardar</string>
     <string name="cancel">Cancelar</string>
     <string name="undo">Deshacer</string>
@@ -149,6 +173,7 @@
     <string name="settings_about">Datos</string>
     <string name="settings_sources">Ayuntamiento de Zaragoza, Bizi Zaragoza, Avanza, Ministerio de Transportes, © OpenStreetMap, Photon, Transitous y Roue Libre.</string>
     <string name="settings_sources_link">Fuentes de datos de Transitous</string>
+    <string name="settings_version">ZazaMoving %1$s · Ver novedades</string>
 
     <string name="search_place_hint">Buscar calle, lugar o parada</string>
     <string name="search_origin_hint">¿Desde dónde?</string>
@@ -205,7 +230,7 @@
         <item quantity="other">%d paradas</item>
     </plurals>
     <string name="leg_realtime">en tiempo real</string>
-    <string name="journey_bus_notice">Algunas horas de bus son aproximadas: Avanza no publica sus horarios. Confírmalas en la parada.</string>
+    <string name="journey_bus_notice">Horas de bus aproximadas: Avanza no publica sus horarios.</string>
     <string name="journey_bus_notice_close">Entendido, no volver a mostrar</string>
     <string name="journey_bus_live">bus con tiempo real</string>
     <string name="journey_bus_estimated">horas aproximadas</string>
@@ -383,7 +408,7 @@
     <string name="error_upstream">El servicio de tiempos no responde ahora mismo.</string>
     <string name="error_malformed">Los datos recibidos no se pueden leer.</string>
     <string name="error_storage">No se han podido guardar los datos en el teléfono.</string>
-    <string name="error_no_live_times">Este poste no tiene tiempos ahora. Puede que no haya servicio a esta hora o que esté desviado.</string>
+    <string name="error_no_live_times">Este poste no tiene tiempos ahora (sin servicio a esta hora o desviado).</string>
     <string name="error_rural_bus">Los buses de barrio rural no publican tiempos en directo.</string>
     <string name="error_short_no_times">Sin tiempos</string>
     <string name="error_empty">No han llegado datos nuevos. Ves los últimos guardados.</string>
@@ -409,7 +434,7 @@
     <string name="widget_label">Parada favorita</string>
     <string name="widget_description">Tiempos de llegada del bus o el tranvía, o bicis y anclajes de una Bizi.</string>
     <string name="widget_pick_title">Elige una favorita</string>
-    <string name="widget_pick_empty">Aún no tienes favoritas. Marca una con la estrella en la app y vuelve a añadir el widget.</string>
+    <string name="widget_pick_empty">Aún no tienes favoritas. Marca una con ★ en la app.</string>
     <string name="widget_updated">Actualizado a las %1$s</string>
     <string name="widget_no_stop">Parada no encontrada. Abre la app o vuelve a añadir el widget.</string>
     <string name="widget_timeout">No ha contestado a tiempo. Toca ↻ para volver a intentarlo.</string>
@@ -440,6 +465,10 @@
     <string name="alerts_kind_bus">Avanza · %1$s</string>
     <string name="alerts_kind_bus_undated">Avanza</string>
     <string name="alerts_your_lines">Tus líneas</string>
+    <plurals name="alerts_count">
+        <item quantity="one">%d aviso</item>
+        <item quantity="other">%d avisos</item>
+    </plurals>
     <string name="alerts_at_stops">En: %1$s</string>
     <string name="alerts_more_info">Más información</string>
     <string name="alerts_stop_title">Avisos</string>
@@ -465,7 +494,7 @@
     <!-- Diagnóstico de conexión -->
     <string name="settings_advanced">Avanzado</string>
     <string name="settings_diagnostics">Diagnóstico de conexión</string>
-    <string name="settings_diagnostics_detail">Estado de cada servidor que usa la app, y un aviso en el mapa si alguno falla.</string>
+    <string name="settings_diagnostics_detail">Estado de cada servidor, y un aviso en el mapa si alguno falla.</string>
     <string name="settings_diagnostics_open">Ver estado de la conexión</string>
     <string name="connection_title">Estado de la conexión</string>
     <string name="connection_subtitle">Peticiones desde que abriste la app. Nada sale del teléfono.</string>
@@ -535,7 +564,7 @@
     <string name="nav_leave_bike">He dejado la bici</string>
     <string name="nav_board_bus">Estoy en el bus</string>
     <string name="nav_board_tram">Estoy en el tranvía</string>
-    <string name="nav_bike_taken">Cronómetro en marcha · el mapa muestra anclajes libres</string>
+    <string name="nav_bike_taken">Cronómetro en marcha · el mapa enseña anclajes libres</string>
     <string name="nav_bike_left">Bici dejada: %1$d min · %2$s</string>
     <string name="nav_bike_left_free">Bici dejada: %d min · gratis</string>
     <string name="nav_boarded">Te avisaré antes de tu parada</string>
@@ -554,8 +583,22 @@
     <string name="bizi_warn_now">Otra media hora empezada (%s más), hasta cumplir la hora.</string>
     <string name="bizi_warn_late_title">Más de una hora en Bizi</string>
     <string name="bizi_warn_late">Esta media hora suma %1$s. Llevas %2$s.</string>
-    <string name="nav_lock_unlock">Desbloquea para salir de la ruta</string>
-    <string name="nav_arrive_at">llegada %s</string>
+    <string name="nav_lock_unlock">Desbloquea para usar el resto de la app</string>
+    <string name="nav_arrive_at">Llegada %s</string>
+    <string name="nav_remaining">Quedan %s</string>
+    <string name="nav_get_off_now">Bájate en la próxima: %s</string>
+    <string name="nav_chip_now">Ya</string>
+    <string name="nav_chip_minutes">%d min</string>
+    <plurals name="nav_chip_stops">
+        <item quantity="one">1 parada</item>
+        <item quantity="other">%d paradas</item>
+    </plurals>
+    <string name="nav_end_title">¿Terminar la ruta?</string>
+    <string name="nav_end_message">Dejarás de ver qué toca en cada momento y no te avisaré de tu parada.</string>
+    <string name="nav_end_message_bike">Dejarás de ver qué toca y el cronómetro de la Bizi se parará.</string>
+    <string name="nav_end_keep">Seguir con la ruta</string>
+    <string name="nav_keeps_going">La ruta sigue: la tienes en la notificación</string>
+    <string name="nav_arrived_detail">Estás en %s. Ruta terminada.</string>
     <string name="nav_off_route">fuera de la ruta</string>
     <string name="nav_no_location">sin ubicación: se guía por la hora</string>
     <plurals name="nav_more_stops">
@@ -571,7 +614,7 @@
         <item quantity="other">Bájate aquí · en %d paradas</item>
     </plurals>
     <string name="settings_nav_3d">Mapa en 3D al navegar</string>
-    <string name="settings_nav_3d_detail">Inclina el mapa al empezar, para ver los edificios y lo que tienes delante.</string>
+    <string name="settings_nav_3d_detail">Inclina el mapa al empezar para ver lo que tienes delante.</string>
     <string name="nav_arrived">Has llegado</string>
     <string name="nav_redirected">%1$s sin anclajes: vamos a %2$s (%3$s)</string>
     <plurals name="nav_free_docks">
@@ -587,8 +630,8 @@
 
     <!-- Fallos explicados sin tecnicismos -->
     <string name="partial_short">Sin %s</string>
-    <string name="partial_explain">%1$s: no llegan datos ahora mismo (no es tu conexión). %2$s, bien. Ves los últimos guardados.</string>
-    <string name="partial_explain_one_ok">%1$s: no llegan datos ahora mismo (no es tu conexión). %2$s, bien. Ves los últimos guardados.</string>
+    <string name="partial_explain">%1$s: sin datos ahora (no es tu conexión). %2$s funcionan con normalidad.</string>
+    <string name="partial_explain_one_ok">%1$s: sin datos ahora (no es tu conexión). %2$s funciona con normalidad.</string>
     <string name="list_and">%1$s y %2$s</string>
     <string name="feature_bizi">Bizi</string>
     <string name="feature_bus_times">tiempos de bus</string>
@@ -604,16 +647,15 @@
     <string name="health_pill_all">Ningún servicio responde</string>
     <string name="health_pill_offline">Parece que no hay conexión</string>
     <string name="health_summary_ok">Todo funciona con normalidad.</string>
-    <string name="health_summary_down">No llegan datos de: %s. Es un fallo de quien los publica, no de tu móvil. Mientras, ves los últimos guardados.</string>
+    <string name="health_summary_down">No llegan datos de: %s. No es culpa de tu móvil; ves los últimos guardados.</string>
     <string name="health_summary_working">Funciona con normalidad: %s.</string>
     <string name="health_summary_offline">Parece que el móvil no tiene internet.</string>
     <string name="connection_details">Detalle técnico por servidor</string>
 
     <!-- Ajustes de navegación -->
     <string name="settings_navigation">Navegación</string>
-    <string name="settings_navigation_intro">Abre una ruta y pulsa «Iniciar»: te guía paso a paso.</string>
     <string name="settings_smart_bizi">Estación Bizi alternativa</string>
-    <string name="settings_smart_bizi_detail">Si tu estación se queda sin bicis al ir a cogerla, o sin sitio al ir a dejarla, te lleva a otra cercana.</string>
+    <string name="settings_smart_bizi_detail">Si tu estación se queda sin bicis o sin sitio, te lleva a otra cercana.</string>
     <string name="settings_bizi_pass">Tu abono Bizi</string>
     <string name="bizi_pass_year">Anual o mes</string>
     <string name="bizi_pass_day">Día</string>
@@ -629,7 +671,7 @@
 
     <!-- Más info de un sitio y ubicaciones compartidas -->
     <string name="picked_more">Más info del sitio</string>
-    <string name="place_info_hint">Para horarios, reseñas o teléfono, ábrelo en otra app:</string>
+    <string name="place_info_hint">Horarios, reseñas o teléfono, en otra app:</string>
     <string name="place_info_maps_app">Abrir en otra app de mapas</string>
     <string name="place_info_google">Ver en Google Maps</string>
     <string name="place_info_osm">Ficha en OpenStreetMap</string>
@@ -639,7 +681,7 @@
     <string name="place_info_website">Abrir su web</string>
     <string name="place_info_accessible">Accesible en silla de ruedas</string>
     <string name="settings_pois">Comercios y sitios al acercar</string>
-    <string name="settings_pois_detail">Con mucho zoom, tiendas, bares y servicios. Tócalos para ver más.</string>
+    <string name="settings_pois_detail">Tiendas, bares y servicios, con mucho zoom.</string>
     <string name="place_info_no_app">No hay ninguna app para abrirlo</string>
     <string name="shared_opening">Buscando la ubicación compartida…</string>
     <string name="shared_not_found">No se ha encontrado ninguna ubicación en lo compartido</string>
@@ -699,22 +741,23 @@
     <string name="nav_dock_changed">%1$s se ha llenado. Esta tiene %2$s.</string>
     <string name="nav_dock_low_title">%1$s se está llenando</string>
     <string name="nav_dock_low_none">Quedan %1$s y no hay otra con sitio cerca.</string>
-    <string name="nav_dock_low_no_smart">Quedan %1$s. Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con sitio.</string>
+    <string name="nav_dock_low_no_smart">Quedan %1$s. Con «Estación Bizi alternativa» (Ajustes) te llevo a otra con sitio.</string>
     <string name="nav_dock_closed_title">%1$s está fuera de servicio</string>
     <string name="nav_dock_closed_none">No hay otra con sitio cerca.</string>
-    <string name="nav_dock_closed_no_smart">Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con sitio.</string>
+    <string name="nav_dock_closed_no_smart">Con «Estación Bizi alternativa» (Ajustes) te llevo a otra con sitio.</string>
     <string name="nav_pickup_changed_title">Coge la bici en %1$s</string>
     <string name="nav_pickup_changed">%1$s se ha quedado sin bicis. Esta tiene %2$s.</string>
     <string name="nav_pickup_low_title">%1$s se está quedando sin bicis</string>
     <string name="nav_pickup_low_none">Quedan %1$s y no hay otra con bicis cerca.</string>
-    <string name="nav_pickup_low_no_smart">Quedan %1$s. Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con bicis.</string>
+    <string name="nav_pickup_low_no_smart">Quedan %1$s. Con «Estación Bizi alternativa» (Ajustes) te llevo a otra con bicis.</string>
     <string name="nav_pickup_none">No hay otra con bicis cerca.</string>
     <plurals name="nav_bikes_left">
         <item quantity="one">%d bici</item>
         <item quantity="other">%d bicis</item>
     </plurals>
-    <string name="nav_pickup_closed_no_smart">Si activas «Estación Bizi alternativa» en ajustes, te llevo a otra con bicis.</string>
+    <string name="nav_pickup_closed_no_smart">Con «Estación Bizi alternativa» (Ajustes) te llevo a otra con bicis.</string>
     <string name="whats_new_title">Novedades</string>
     <string name="whats_new_version">Versión %1$s</string>
     <string name="whats_new_ok">Entendido</string>
+    <string name="whats_new_history">Versiones anteriores</string>
 </resources>

@@ -12,12 +12,8 @@ sealed interface PlaceListRow {
 }
 
 /**
- * Las filas de la lista de ubicaciones que abre el botón de marcador del mapa,
- * pensada para que con cientos de sitios siga siendo cómoda:
- * - sin buscar: primero los sueltos y luego las carpetas, que se abren y
- *   cierran (con muchos sitios empiezan cerradas);
- * - buscando: los sitios cuyo nombre o carpeta contiene todas las palabras,
- *   sin tildes, en una sola lista.
+ * Filas de la lista de ubicaciones del mapa: sin buscar, sueltas y luego carpetas
+ * plegables; buscando, una lista con lo que contiene todas las palabras (sin tildes).
  */
 object PlaceList {
 

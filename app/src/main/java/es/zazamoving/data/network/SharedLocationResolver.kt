@@ -5,11 +5,11 @@ import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.share.SharedLocation
 import es.zazamoving.core.share.SharedLocationParser
 import es.zazamoving.ui.places.PlacePoint
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.IOException
 
 /**
  * Convierte lo que otra app comparte (enlace de Google Maps u Organic Maps,

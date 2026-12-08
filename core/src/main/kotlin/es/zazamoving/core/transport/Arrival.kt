@@ -22,8 +22,19 @@ sealed interface ArrivalEstimate {
     data class NoEstimate(val raw: String) : ArrivalEstimate
 }
 
-/** De dónde salen los tiempos: la API municipal o, como respaldo, la web de Avanza. */
-enum class ArrivalSource { CITY_API, AVANZA_WEB }
+/**
+ * De dónde salen los tiempos: la API municipal, la web de Avanza (respaldo del
+ * bus) o el horario de Transitous (respaldo del tranvía, sin tiempo real).
+ */
+enum class ArrivalSource {
+    CITY_API,
+    AVANZA_WEB,
+    TRANSITOUS_SCHEDULE,
+    ;
+
+    /** Horario previsto, no la posición real del vehículo. */
+    val isSchedule: Boolean get() = this == TRANSITOUS_SCHEDULE
+}
 
 data class StopArrivals(
     val key: StopKey,

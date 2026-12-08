@@ -29,8 +29,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // Súbelo en cada versión. (La 1.0.0 usó 1 y 11–14, uno por arquitectura.)
-        versionCode = 17
-        versionName = "1.0.3"
+        versionCode = 18
+        versionName = "1.0.4"
 
         // Novedades que la app enseña una vez tras actualizar: las mismas de la
         // release (fastlane/…/changelogs/<versionCode>.txt), sin copiarlas a mano.
@@ -39,6 +39,20 @@ android {
         buildConfigField(
             "String", "WHATS_NEW",
             "\"" + whatsNew.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"",
+        )
+        // Las de versiones anteriores, para "Versiones anteriores" en la hoja de
+        // novedades: de la más nueva a la más vieja, separadas por una línea en
+        // blanco y con el nombre de la versión en la primera línea. Al subir de
+        // versión, añade aquí la que se deja atrás (11–14 repetían la 1.0.0).
+        val pastVersions = listOf(17 to "1.0.3", 16 to "1.0.2", 15 to "1.0.1", 1 to "1.0.0")
+        val history = pastVersions.filter { (code, _) -> code < (versionCode ?: 0) }.mapNotNull { (code, name) ->
+            rootProject.file("fastlane/metadata/android/es-ES/changelogs/$code.txt")
+                .takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
+                ?.let { "$name\n$it" }
+        }.joinToString("\n\n")
+        buildConfigField(
+            "String", "WHATS_NEW_HISTORY",
+            "\"" + history.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"",
         )
 
         // Un solo APK para móviles: las librerías nativas de MapLibre pesan

@@ -5,13 +5,13 @@ import es.zazamoving.core.Outcome
 import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.geo.Polyline
 import es.zazamoving.core.lenientJson
+import java.time.DayOfWeek
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import java.time.DayOfWeek
-import java.time.LocalDate
 
 /**
  * La red de autobús urbano: qué postes recorre cada línea, en qué orden y

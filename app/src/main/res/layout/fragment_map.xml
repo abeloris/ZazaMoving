@@ -26,7 +26,7 @@
             android:focusable="true"
             app:cardBackgroundColor="@color/map_control"
             app:cardCornerRadius="28dp"
-            app:cardElevation="3dp"
+            app:cardElevation="4dp"
             app:strokeWidth="0dp">
 
             <LinearLayout
@@ -34,7 +34,8 @@
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
+                android:paddingStart="18dp"
+                android:paddingEnd="8dp">
 
                 <ImageView
                     android:layout_width="24dp"
@@ -52,15 +53,19 @@
                     android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
-                <ImageView
+                <!-- "Cómo llegar": botón tonal redondo, para que se vea que se toca. -->
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/search_directions"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.Material3Expressive.Button.IconButton.Filled"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:contentDescription="@string/journey_title"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_directions"
-                    app:tint="?attr/colorPrimary" />
+                    android:tooltipText="@string/journey_title"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:backgroundTint="?attr/colorPrimaryContainer"
+                    app:icon="@drawable/ic_directions"
+                    app:iconTint="?attr/colorOnPrimaryContainer" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -95,7 +100,7 @@
                 android:background="@drawable/bg_overlay"
                 android:clickable="true"
                 android:contentDescription="@string/refresh"
-                android:elevation="4dp"
+                android:elevation="3dp"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
@@ -132,7 +137,7 @@
                     android:maxLines="1"
                     android:singleLine="true"
                     android:text="@string/loading"
-                    android:textAppearance="?attr/textAppearanceLabelMedium" />
+                    android:textAppearance="?attr/textAppearanceLabelLarge" />
             </LinearLayout>
         </LinearLayout>
 
@@ -246,6 +251,7 @@
                     android:orientation="vertical" />
             </androidx.core.widget.NestedScrollView>
 
+            <!-- Ubicaciones, sola: los botones de cada una se despliegan encima. -->
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/places"
                 style="@style/Widget.ZazaMoving.MapButton"
@@ -253,19 +259,7 @@
                 android:contentDescription="@string/saved_places"
                 app:srcCompat="@drawable/ic_bookmark" />
 
-            <!-- Brújula, siempre a la vista: alterna norte arriba / girar el mapa con la brújula del móvil.
-                 Gira sólo la aguja (un RotateDrawable), no el botón. -->
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/compass"
-                style="@style/Widget.ZazaMoving.MapButton"
-                android:layout_marginBottom="12dp"
-                android:contentDescription="@string/map_follow_heading"
-                android:tooltipText="@string/map_follow_heading"
-                app:srcCompat="@drawable/compass_needle"
-                app:tint="@null" />
-
             <!-- Interruptor bici / P: las Bizi cuentan bicis (para coger una) o anclajes libres (para dejarla). -->
-
             <FrameLayout
                 android:id="@+id/riding_switch"
                 android:layout_width="88dp"
@@ -305,12 +299,35 @@
                     android:src="@drawable/ic_parking" />
             </FrameLayout>
 
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/locate"
-                style="@style/Widget.ZazaMoving.MapButton"
-                android:contentDescription="@string/locate_me"
-                app:srcCompat="@drawable/ic_my_location"
-                app:tint="?attr/colorPrimary" />
+            <!-- Lo que mueve la cámara, junto en una barra vertical (Material 3 Expressive):
+                 brújula arriba y "Mi ubicación" abajo, a mano del pulgar y rellena del color del tema. -->
+            <LinearLayout
+                android:id="@+id/map_toolbar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_overlay"
+                android:elevation="6dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <!-- Brújula, siempre a la vista: alterna norte arriba / girar el mapa con la brújula del móvil.
+                     Gira sólo la aguja (un RotateDrawable), no el botón. -->
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/compass"
+                    style="@style/Widget.ZazaMoving.MapButton.InToolbar"
+                    android:contentDescription="@string/map_follow_heading"
+                    android:tooltipText="@string/map_follow_heading"
+                    app:srcCompat="@drawable/compass_needle"
+                    app:tint="@null" />
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/locate"
+                    style="@style/Widget.ZazaMoving.MapButton.Primary"
+                    android:layout_marginTop="4dp"
+                    android:contentDescription="@string/locate_me"
+                    app:srcCompat="@drawable/ic_my_location" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Sitio buscado -->
@@ -388,10 +405,13 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/picked_directions"
                         style="@style/Widget.Material3Expressive.Button"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
                         android:text="@string/picked_directions"
-                        app:icon="@drawable/ic_directions" />
+                        app:icon="@drawable/ic_directions"
+                        app:iconGravity="textStart" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/picked_save"
@@ -399,6 +419,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
+                        android:minHeight="52dp"
                         android:text="@string/picked_save"
                         app:icon="@drawable/ic_bookmark" />
 
@@ -408,7 +429,8 @@
                         style="?attr/materialIconButtonFilledTonalStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="12dp"
                         android:contentDescription="@string/picked_more"
                         android:tooltipText="@string/picked_more"
                         app:icon="@drawable/ic_open_in_new" />
@@ -595,27 +617,53 @@
                             android:textColor="?attr/colorOnPrimaryContainer" />
                     </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/nav_instruction"
+                    <!-- Qué toca ahora: el modo en su color, la instrucción en grande y lo más urgente destacado. -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/nav_detail"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        <ImageView
+                            android:id="@+id/nav_mode"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginEnd="14dp"
+                            android:background="@drawable/bg_circle"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            app:tint="@android:color/white" />
 
-                    <!-- "He cogido la bici" / "Estoy en el bus": pasa al modo de ese vehículo. -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/nav_instruction"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+                            <TextView
+                                android:id="@+id/nav_detail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textAppearance="?attr/textAppearanceBodyLarge"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- "He cogido la bici" / "Estoy en el bus": el botón principal navegando, grande y a lo ancho. -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/nav_board"
-                        style="@style/Widget.Material3Expressive.Button.TonalButton"
-                        android:layout_width="wrap_content"
+                        style="@style/Widget.Material3Expressive.Button"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="12dp"
+                        android:minHeight="56dp"
                         android:visibility="gone" />
 
                     <LinearLayout
@@ -642,23 +690,46 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
+                    <!-- Antes de salir, "Iniciar" es la acción principal: grande y a lo ancho. -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/journey_navigate"
                         style="@style/Widget.Material3Expressive.Button"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
                         android:text="@string/nav_start"
-                        app:icon="@drawable/ic_navigation" />
+                        app:icon="@drawable/ic_navigation"
+                        app:iconGravity="textStart" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/journey_steps"
                         style="@style/Widget.Material3Expressive.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="52dp"
                         android:text="@string/route_steps"
                         app:icon="@drawable/ic_expand_more"
                         app:iconGravity="end" />
+
+                    <!-- Sólo navegando: separa "Terminar" de lo demás. -->
+                    <Space
+                        android:id="@+id/journey_spacer"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:visibility="gone" />
+
+                    <!-- Navegando: "Terminar" discreto y lejos del botón principal; siempre pregunta antes. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/journey_end"
+                        style="@style/Widget.Material3Expressive.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/nav_stop"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_close" />
                 </LinearLayout>
 
                 <androidx.core.widget.NestedScrollView

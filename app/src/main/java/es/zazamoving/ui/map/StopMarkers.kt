@@ -38,21 +38,11 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 /**
- * Las paradas en el mapa, una fuente por modo. Así el refresco de las Bizi,
- * cada minuto, sólo reescribe sus ~130 estaciones y no los 1 270 postes de
- * bus, que cambian una vez al día.
- *
- * Como en Google Maps o CoMaps, pesan poco a media distancia y se convierten
- * en insignias de cerca:
- * - bus: cuadradito rojo sin icono; de cerca, cuadrado redondeado con el bus;
- * - tranvía: punto verde; de cerca, insignia redonda con el tranvía y el nombre;
- * - Bizi: punto del color de lo que queda; de cerca, insignia con el número.
- * Las formas distintas (cuadrado / redondo) se leen sin depender del color.
- *
- * Para que no se amontonen, cada parada lleva su "tier": desde qué zoom sale
- * como punto (ver [tiers]). Se calcula aquí, una vez, en vez de con las
- * colisiones de MapLibre: así no parpadean ni tapan los nombres del mapa.
- * Con "llevo una Bizi" el color y el número cuentan anclajes libres.
+ * Las paradas en el mapa, una fuente por modo (refrescar las Bizi no reescribe los
+ * 1 270 postes). Puntos de lejos e insignias de cerca; bus cuadrado y el resto
+ * redondo, para no depender del color. Contra el amontonamiento, cada parada sale
+ * desde un zoom ([tiers]) en vez de usar colisiones de MapLibre, que tapaban los
+ * nombres del mapa.
  */
 object StopMarkers {
     const val PROP_KEY = "key"
@@ -94,12 +84,7 @@ object StopMarkers {
     private const val ICON_DP = 16f
 
     /** El número de bicis aparece a partir de aquí; antes, el icono de bici. */
-    /**
-     * Qué se ve según lo lejos que esté el mapa, para no llenarlo de puntos:
-     * de lejos sólo el tranvía (pocas paradas, la columna de la ciudad); al
-     * acercarse, las Bizi; a nivel de barrio, los postes de bus; de cerca, los
-     * iconos y los números de bicis.
-     */
+    /** Zoom mínimo de cada modo: de lejos sólo el tranvía; luego Bizi, bus e insignias. */
     private const val BIZI_MIN_ZOOM = 12.5f
     private const val BUS_MIN_ZOOM = 13.5f
     private const val BIZI_ICON_ZOOM = 14f
@@ -161,8 +146,29 @@ object StopMarkers {
         style.addSource(GeoJsonSource(PLACES_SOURCE_ID, empty()))
         style.addSource(GeoJsonSource(PICKED_SOURCE_ID, empty()))
         style.addSource(GeoJsonSource(USER_SOURCE_ID, empty()))
-        layers(context, night).forEach { style.addLayer(it) }
+        layers(context, night).forEach { layer ->
+            val source = (layer as? SymbolLayer)?.sourceId ?: (layer as? CircleLayer)?.sourceId
+            style.addLayer(if (source in stopSources) nearOnly(layer) else layer)
+        }
     }
+
+    /**
+     * En 3D no dibuja paradas lejanas: MapLibre evalúa `zoom` con el de cada tesela y
+     * las lejanas son de menos zoom. En plano no cambia nada.
+     */
+    fun nearOnly(layer: Layer): Layer {
+        val tileZoom = kotlin.math.floor(layer.minZoom).toInt()
+        if (tileZoom <= 0) return layer
+        val near = Expression.gte(Expression.zoom(), Expression.literal(tileZoom))
+        when (layer) {
+            is SymbolLayer -> layer.setFilter(layer.filter?.let { Expression.all(it, near) } ?: near)
+            is CircleLayer -> layer.setFilter(layer.filter?.let { Expression.all(it, near) } ?: near)
+        }
+        return layer
+    }
+
+    /** Las capas de paradas (no las de tu ubicación ni las guardadas, que son pocas). */
+    private val stopSources = TransportMode.entries.map(::sourceId).toSet()
 
     private fun empty() = FeatureCollection.fromFeatures(emptyList<Feature>())
 
@@ -341,10 +347,8 @@ object StopMarkers {
     private fun biziBadgeId(level: AvailabilityLevel) = BIZI_BADGE_PREFIX + level.name.lowercase()
 
     /**
-     * Insignia de parada, como el cursor de los vehículos: relleno del color
-     * del modo, borde blanco, sombra suave y el icono en blanco. El bus va en
-     * un cuadrado redondeado y el resto en círculo, para distinguirlos también
-     * sin color. Sin [symbol], sólo la insignia (las Bizi llevan el número encima).
+     * Insignia de parada: color del modo, borde blanco, sombra e icono blanco; bus en
+     * cuadrado, el resto en círculo. Sin [symbol], sólo la insignia.
      */
     private fun badge(context: Context, fill: Int, @DrawableRes symbol: Int?, square: Boolean, sizeDp: Float): Bitmap {
         val density = context.resources.displayMetrics.density
@@ -470,10 +474,8 @@ object StopMarkers {
     private fun puckKey(vehicle: LegMode?): String = vehicle?.takeIf { it in vehicles }?.name?.lowercase() ?: PUCK_WALK
 
     /**
-     * Los cursores, como en los navegadores de ahora: andando, un punto azul
-     * con borde blanco, sombra suave y halo; en un vehículo, un círculo de su
-     * color con su icono, y la dirección como una flecha en el borde (el
-     * icono no gira: una bici del revés no se entiende).
+     * Cursores: a pie, punto azul con halo; en vehículo, círculo de su color con su
+     * icono y la dirección como flecha en el borde (el icono no gira).
      */
     private fun installPucks(style: Style, context: Context) {
         style.addImage(PICKED_PIN, pickedPin(context))
@@ -486,13 +488,7 @@ object StopMarkers {
         }
     }
 
-    /**
-     * Chincheta del sitio elegido, con la forma del "location_on" de Material
-     * Symbols (cabeza redonda y punta que se estrecha en curva, bien
-     * proporcionadas): relleno del color principal del tema, borde blanco,
-     * sombra suave, un punto grande del color "sobre principal" y una sombrita
-     * en el suelo bajo la punta. Distinta de las paradas (círculos por modo).
-     */
+    /** Chincheta del sitio elegido, con la forma de "location_on" de Material Symbols. */
     private fun pickedPin(context: Context): Bitmap {
         val density = context.resources.displayMetrics.density
         val primary = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0)

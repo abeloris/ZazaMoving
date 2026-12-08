@@ -3,6 +3,11 @@ package es.zazamoving.data.network
 import es.zazamoving.core.DataError
 import es.zazamoving.core.Outcome
 import es.zazamoving.core.net.CallResult
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Cache
 import okhttp3.Call
@@ -11,11 +16,6 @@ import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import java.io.IOException
-import java.io.InterruptedIOException
-import java.net.UnknownHostException
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 
 /**
  * Cliente HTTP de toda la app, con tiempos de espera y el User-Agent puesto.
@@ -36,11 +36,8 @@ fun zazaHttpClient(userAgent: String, cache: Cache? = null): OkHttpClient = OkHt
     .build()
 
 /**
- * Hace un GET y devuelve el cuerpo en bytes, o el [DataError] que toque.
- * Ninguna excepción sale de aquí. Cada petición queda apuntada en
- * [ConnectionLog] (servicio, código, tiempo) para el panel de diagnóstico.
- * Un 200 sin cuerpo es un fallo ([DataError.EmptyResponse]): el portal lo
- * devuelve cuando se le cae el origen, y leerlo como lista vacía lo escondía.
+ * GET que nunca lanza: el cuerpo o el [DataError]. Queda apuntado en [ConnectionLog].
+ * Un 200 vacío es [DataError.EmptyResponse]: el portal lo da cuando se le cae el origen.
  */
 suspend fun OkHttpClient.getBytes(
     url: String,

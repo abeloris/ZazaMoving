@@ -45,6 +45,17 @@
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ZazaMoving.Circle</item>
     </style>
 
+    <!-- Dentro de la barra vertical (ubicaciones y brújula): sin sombra propia, la pone la barra. -->
+    <style name="Widget.ZazaMoving.MapButton.InToolbar">
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- "Mi ubicación", en la barra con la brújula: relleno del color del tema, la acción principal del mapa. -->
+    <style name="Widget.ZazaMoving.MapButton.Primary" parent="Widget.ZazaMoving.MapButton.InToolbar">
+        <item name="backgroundTint">?attr/colorPrimaryContainer</item>
+        <item name="tint">?attr/colorOnPrimaryContainer</item>
+    </style>
+
     <style name="ShapeAppearance.ZazaMoving.Circle" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>

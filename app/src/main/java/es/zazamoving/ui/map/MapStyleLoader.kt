@@ -9,21 +9,18 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
-import com.google.android.material.R as MR
 import com.google.android.material.color.MaterialColors
 import es.zazamoving.R
 import es.zazamoving.core.geo.GeoBounds
 import es.zazamoving.ui.common.isNightMode
 import java.io.File
 import org.maplibre.android.maps.Style
+import com.google.android.material.R as MR
 
 /**
- * Prepara el mapa base, que va dentro de la app: teselas vectoriales de
- * Zaragoza (assets/map/zaragoza.mbtiles, de OpenStreetMap) y el estilo
- * (assets/map/style.json). Estilo y cargador vienen de Roue Libre (GPLv3).
- *
- * El estilo lleva huecos `{{...}}` para lo que no se sabe hasta ejecutar: los
- * colores, que dependen del tema, y la ruta del fichero de teselas.
+ * Mapa base incluido en la app: teselas de OpenStreetMap (assets/map/zaragoza.mbtiles)
+ * y estilo (assets/map/style.json), derivados de Roue Libre (GPLv3). Los huecos
+ * `{{...}}` del estilo se rellenan al cargar: colores del tema y ruta de las teselas.
  */
 object MapStyleLoader {
 
@@ -54,12 +51,8 @@ object MapStyleLoader {
     )
 
     /**
-     * El resto sale de los colores del tema (los de la paleta elegida, o los
-     * del fondo de pantalla): suelo, edificios, calles y textos son las mismas
-     * superficies, bordes y textos que el resto de la app, teñidos de su color,
-     * y los carriles bici van en el color terciario del tema (combina con el
-     * principal sin confundirse con él ni con las rutas). Así el mapa combina
-     * con la app.
+     * Colores del mapa sacados del tema, para que combine con la app; carriles bici en
+     * el terciario, que no se confunde con las rutas.
      */
     private fun themeColours(context: Context): Map<String, Int> {
         val night = context.isNightMode

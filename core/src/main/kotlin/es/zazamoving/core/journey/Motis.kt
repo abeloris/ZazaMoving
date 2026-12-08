@@ -6,8 +6,8 @@ import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.geo.Polyline
 import es.zazamoving.core.lenientJson
 import es.zazamoving.core.zaragoza.ZaragozaParser
-import kotlinx.serialization.Serializable
 import java.time.Instant
+import kotlinx.serialization.Serializable
 
 /**
  * Planificador MOTIS 2 de Transitous (transitous.org): GTFS de tranvía y

@@ -66,12 +66,7 @@ object PlaceDialogs {
         }
     }
 
-    /**
-     * Hoja inferior para guardar o editar una ubicación, como "Guardar" en
-     * Google Maps: [title] con la calle ([address]) debajo; icono y nombre
-     * (vacío = [fallback]); y "Guardar en" con "Sin carpeta", [folders] y
-     * "Nueva carpeta".
-     */
+    /** Hoja para guardar o editar una ubicación: icono, nombre (vacío = [fallback]) y carpeta. */
     fun askPlace(
         context: Context,
         @StringRes title: Int,

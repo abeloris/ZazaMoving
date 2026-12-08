@@ -3,22 +3,22 @@ package es.zazamoving.data.network
 import es.zazamoving.core.DataError
 import es.zazamoving.core.Outcome
 import es.zazamoving.core.bike.BikeRouter
-import es.zazamoving.core.journey.WalkShapes
-import es.zazamoving.core.streets.StreetGraph
-import es.zazamoving.core.streets.StreetRoute
-import es.zazamoving.core.streets.WalkRouter
 import es.zazamoving.core.bus.BusNetwork
 import es.zazamoving.core.bus.BusPlanner
 import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.geocode.Photon
-import es.zazamoving.core.geocode.Pois
 import es.zazamoving.core.geocode.PlaceResult
+import es.zazamoving.core.geocode.Pois
 import es.zazamoving.core.journey.BikeLanes
 import es.zazamoving.core.journey.Journey
 import es.zazamoving.core.journey.JourneyRanking
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.journey.Motis
 import es.zazamoving.core.journey.PlanOptions
+import es.zazamoving.core.journey.WalkShapes
+import es.zazamoving.core.streets.StreetGraph
+import es.zazamoving.core.streets.StreetRoute
+import es.zazamoving.core.streets.WalkRouter
 import es.zazamoving.core.transport.Arrival
 import es.zazamoving.core.transport.BusStop
 import es.zazamoving.core.transport.StopKey
@@ -38,12 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 
-/**
- * Rutas (Transitous más el planificador de bus urbano propio) y búsqueda de
- * direcciones (Photon).
- *
- * [busNetwork] carga la red de autobús de los assets (null si no se puede).
- */
+/** Rutas (Transitous y el planificador de bus propio) y búsqueda de direcciones (Photon). */
 class JourneyRemoteSource(
     private val client: OkHttpClient,
     private val busNetwork: suspend () -> BusNetwork?,
@@ -59,11 +54,9 @@ class JourneyRemoteSource(
     data class PlanUpdate(val journeys: List<Journey>, val finished: Boolean, val error: DataError?)
 
     /**
-     * Pide a la vez las opciones de transporte público, las de sólo tranvía y las
-     * de Bizi a Transitous, y calcula en el móvil las de bus urbano. Emite cada
-     * vez que contesta una fuente, para enseñar lo que ya hay sin esperar a la
-     * más lenta (normalmente el bus, que pregunta a los postes). Sólo es error
-     * si fallan todas las de Transitous y el bus no encuentra nada.
+     * Pide a la vez a Transitous (transporte público, sólo tranvía y Bizi) y calcula el
+     * bus urbano en el móvil. Emite con cada fuente que contesta; sólo es error si
+     * falla Transitous entero y el bus no encuentra nada.
      */
     fun plan(from: Coordinates, to: Coordinates, departureMillis: Long?, options: PlanOptions): Flow<PlanUpdate> = channelFlow {
         val lock = Mutex()
