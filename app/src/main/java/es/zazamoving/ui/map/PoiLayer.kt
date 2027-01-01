@@ -1,8 +1,11 @@
 package es.zazamoving.ui.map
 
 import android.content.Context
-import com.google.android.material.color.MaterialColors
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
 import es.zazamoving.core.geocode.Poi
+import es.zazamoving.ui.common.argb
+import es.zazamoving.ui.common.colorScheme
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
@@ -12,7 +15,6 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
-import com.google.android.material.R as MR
 
 /**
  * Comercios y sitios de OSM, muy discretos: un punto gris pequeño (con zoom
@@ -33,16 +35,17 @@ object PoiLayer {
 
     /** Llamar antes que StopMarkers.install: así queda por debajo de las paradas. */
     fun install(style: Style, context: Context) {
-        fun color(attr: Int) = StopMarkers.hex(MaterialColors.getColor(context, attr, 0))
+        val scheme = context.colorScheme
+        fun color(pick: (ColorScheme) -> Color) = StopMarkers.hex(scheme.argb(pick))
         style.addSource(GeoJsonSource(SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
         style.addLayer(
             CircleLayer(LAYER_DOT, SOURCE).withProperties(
-                PropertyFactory.circleColor(color(MR.attr.colorOutline)),
+                PropertyFactory.circleColor(color(ColorScheme::outline)),
                 PropertyFactory.circleOpacity(0.75f),
                 PropertyFactory.circleRadius(
                     Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(17, 2.5f), Expression.stop(19, 4.5f)),
                 ),
-                PropertyFactory.circleStrokeColor(color(MR.attr.colorSurfaceContainerLowest)),
+                PropertyFactory.circleStrokeColor(color(ColorScheme::surfaceContainerLowest)),
                 PropertyFactory.circleStrokeWidth(1f),
             ).apply { minZoom = 17f },
         )
@@ -51,9 +54,9 @@ object PoiLayer {
                 PropertyFactory.textField(Expression.get(PROP_NAME)),
                 PropertyFactory.textFont(arrayOf(MapStyleLoader.FONT_BOLD)),
                 PropertyFactory.textSize(10.5f),
-                PropertyFactory.textColor(color(MR.attr.colorOnSurfaceVariant)),
+                PropertyFactory.textColor(color(ColorScheme::onSurfaceVariant)),
                 PropertyFactory.textOpacity(0.8f),
-                PropertyFactory.textHaloColor(color(MR.attr.colorSurfaceContainer)),
+                PropertyFactory.textHaloColor(color(ColorScheme::surfaceContainer)),
                 PropertyFactory.textHaloWidth(1.2f),
                 PropertyFactory.textAnchor("top"),
                 PropertyFactory.textOffset(arrayOf(0f, 0.5f)),

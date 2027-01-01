@@ -2,8 +2,9 @@ import java.util.Properties
 
 plugins {
     // AGP 9 ya incluye el soporte de Kotlin: no se aplica "org.jetbrains.kotlin.android".
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.ksp)
+    alias(libs.plugins.zazamoving.android.application)
+    alias(libs.plugins.zazamoving.android.application.compose)
+    alias(libs.plugins.zazamoving.hilt)
 }
 
 // Firma de las releases propias (GitHub): la clave nunca va en el repositorio.
@@ -20,17 +21,12 @@ val storePath = signingValue("storeFile", "ZAZAMOVING_KEYSTORE")
 
 android {
     namespace = "es.zazamoving"
-    compileSdk {
-        version = release(37)
-    }
 
     defaultConfig {
         applicationId = "es.zazamoving"
-        minSdk = 26
-        targetSdk = 37
         // Súbelo en cada versión. (La 1.0.0 usó 1 y 11–14, uno por arquitectura.)
-        versionCode = 19
-        versionName = "1.0.5"
+        versionCode = 20
+        versionName = "1.0.6"
 
         // Novedades que la app enseña una vez tras actualizar: las mismas de la
         // release (fastlane/…/changelogs/<versionCode>.txt), sin copiarlas a mano.
@@ -44,7 +40,7 @@ android {
         // novedades: de la más nueva a la más vieja, separadas por una línea en
         // blanco y con el nombre de la versión en la primera línea. Al subir de
         // versión, añade aquí la que se deja atrás (11–14 repetían la 1.0.0).
-        val pastVersions = listOf(18 to "1.0.4", 17 to "1.0.3", 16 to "1.0.2", 15 to "1.0.1", 1 to "1.0.0")
+        val pastVersions = listOf(19 to "1.0.5", 18 to "1.0.4", 17 to "1.0.3", 16 to "1.0.2", 15 to "1.0.1", 1 to "1.0.0")
         val history = pastVersions.filter { (code, _) -> code < (versionCode ?: 0) }.mapNotNull { (code, name) ->
             rootProject.file("fastlane/metadata/android/es-ES/changelogs/$code.txt")
                 .takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
@@ -78,8 +74,9 @@ android {
         buildConfigField("String", "UPDATES_REPO", "\"$updatesRepo\"")
     }
 
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     buildFeatures {
-        viewBinding = true
         buildConfig = true
     }
 
@@ -100,6 +97,12 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-pruebas"
+            // Como la publicada (no depurable, con R8): en depuración Compose va mucho más
+            // lento y las pruebas en el móvil no dirían cómo va de verdad.
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         release {
             signingConfig = signingConfigs.findByName("release")
@@ -132,44 +135,39 @@ android {
         includeInApk = false
         includeInBundle = false
     }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
-        // Las anotaciones de los parámetros-propiedad (@StringRes val …) van también al campo, como será por defecto.
-        freeCompilerArgs.add("-Xannotation-default-target=param-property")
-    }
 }
 
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":core:common"))
+    implementation(project(":core:data"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:domain"))
+    implementation(project(":core:ui"))
+    implementation(project(":feature:alerts"))
+    implementation(project(":feature:favourites"))
+    implementation(project(":feature:journey"))
+    implementation(project(":feature:map"))
+    implementation(project(":feature:nearby"))
+    implementation(project(":feature:search"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:stop"))
 
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.activity.ktx)
-    implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.recyclerview)
-    implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.material)
     implementation(libs.maplibre)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
 
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-
-    implementation(libs.datastore.preferences)
-
     testImplementation(libs.junit)
+    testImplementation(project(":core:testing"))
 }

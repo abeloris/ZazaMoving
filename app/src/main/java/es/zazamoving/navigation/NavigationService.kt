@@ -14,14 +14,12 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
 import android.os.IBinder
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
-import es.zazamoving.R
 import es.zazamoving.ZazaMovingApplication
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.ui.MainActivity
@@ -39,6 +37,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import es.zazamoving.core.designsystem.R as DR
+import es.zazamoving.core.ui.R as UiR
 
 /** Lo que enseña la notificación, y sus botones de vuelta a la app. */
 object NavigationStatus {
@@ -143,11 +143,11 @@ class NavigationService : Service() {
         // Arriba, junto al nombre de la app: lo gastado en Bizi y la hora de llegada.
         val header = listOfNotNull(text?.biziCost, text?.let { NavTexts.arrival(this, it) }).joinToString(" · ")
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_navigation)
+            .setSmallIcon(DR.drawable.ic_stat_navigation)
             // El color del tema elegido en ajustes, como el resto de la app.
             .setColor((application as ZazaMovingApplication).startup.color.seed.toInt())
             .setLargeIcon(modeBadge(mode))
-            .setContentTitle(text?.instruction ?: getString(R.string.nav_channel))
+            .setContentTitle(text?.instruction ?: getString(UiR.string.nav_channel))
             .setContentText(detail)
             .setSubText(header.ifEmpty { null })
             .setContentIntent(open)
@@ -191,14 +191,14 @@ class NavigationService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val (label, icon) = when (action) {
-                NavigationStatus.QuickAction.BOARD_BIKE -> R.string.nav_board_bike to JourneyViews.icon(LegMode.BIZI)
-                NavigationStatus.QuickAction.BOARD_BUS -> R.string.nav_board_bus to JourneyViews.icon(LegMode.BUS)
-                NavigationStatus.QuickAction.BOARD_TRAM -> R.string.nav_board_tram to JourneyViews.icon(LegMode.TRAM)
-                NavigationStatus.QuickAction.LEAVE_BIKE -> R.string.nav_leave_bike to R.drawable.ic_parking
+                NavigationStatus.QuickAction.BOARD_BIKE -> UiR.string.nav_board_bike to JourneyViews.icon(LegMode.BIZI)
+                NavigationStatus.QuickAction.BOARD_BUS -> UiR.string.nav_board_bus to JourneyViews.icon(LegMode.BUS)
+                NavigationStatus.QuickAction.BOARD_TRAM -> UiR.string.nav_board_tram to JourneyViews.icon(LegMode.TRAM)
+                NavigationStatus.QuickAction.LEAVE_BIKE -> UiR.string.nav_leave_bike to DR.drawable.ic_parking
             }
             builder.addAction(icon, getString(label), quick)
         }
-        builder.addAction(R.drawable.ic_close, getString(R.string.nav_stop), end)
+        builder.addAction(DR.drawable.ic_close, getString(UiR.string.nav_stop), end)
         return builder.build()
     }
 
@@ -209,7 +209,7 @@ class NavigationService : Service() {
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(this@NavigationService, JourneyViews.color(mode)) }
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-        val icon = AppCompatResources.getDrawable(this, JourneyViews.icon(mode))!!.mutate()
+        val icon = ContextCompat.getDrawable(this, JourneyViews.icon(mode))!!.mutate()
         icon.setTint(Color.WHITE)
         val inset = size / 4
         canvas.drawBitmap(icon.toBitmap(size - 2 * inset, size - 2 * inset), inset.toFloat(), inset.toFloat(), null)
@@ -234,8 +234,8 @@ class NavigationService : Service() {
          */
         fun alert(context: Context, content: Pair<String, String>) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            val channel = NotificationChannel(ALERTS_CHANNEL_ID, context.getString(R.string.trip_alerts_channel), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = context.getString(R.string.trip_alerts_channel_detail)
+            val channel = NotificationChannel(ALERTS_CHANNEL_ID, context.getString(UiR.string.trip_alerts_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(UiR.string.trip_alerts_channel_detail)
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)
@@ -250,7 +250,7 @@ class NavigationService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val notification = NotificationCompat.Builder(context, ALERTS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_navigation)
+                .setSmallIcon(DR.drawable.ic_stat_navigation)
                 .setColor((context.applicationContext as ZazaMovingApplication).startup.color.seed.toInt())
                 .setContentTitle(content.first)
                 .setContentText(content.second)
@@ -281,8 +281,8 @@ class NavigationService : Service() {
 
         private fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            val channel = NotificationChannel(CHANNEL_ID, context.getString(R.string.nav_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = context.getString(R.string.nav_channel_detail)
+            val channel = NotificationChannel(CHANNEL_ID, context.getString(UiR.string.nav_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(UiR.string.nav_channel_detail)
                 setShowBadge(false)
                 setSound(null, null)
                 enableVibration(false)

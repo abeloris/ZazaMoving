@@ -8,11 +8,9 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.annotation.DrawableRes
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
-import com.google.android.material.color.MaterialColors
 import es.zazamoving.R
 import es.zazamoving.core.geo.Coordinates
 import es.zazamoving.core.journey.LegMode
@@ -22,9 +20,11 @@ import es.zazamoving.core.transport.BiziAvailability
 import es.zazamoving.core.transport.BiziStation
 import es.zazamoving.core.transport.Stop
 import es.zazamoving.core.transport.TransportMode
+import es.zazamoving.core.ui.places.PlaceIcon
 import es.zazamoving.ui.common.ModeStyle
+import es.zazamoving.ui.common.argb
+import es.zazamoving.ui.common.colorScheme
 import es.zazamoving.ui.journey.JourneyViews
-import es.zazamoving.ui.places.PlaceIcon
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
@@ -36,6 +36,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
+import es.zazamoving.core.designsystem.R as DR
 
 /**
  * Las paradas en el mapa, una fuente por modo (refrescar las Bizi no reescribe los
@@ -132,14 +133,14 @@ object StopMarkers {
         TransportMode.entries.forEach { mode -> style.addImage(iconId(mode), iconBitmap(context, ModeStyle.icon(mode), ICON_LIGHT)) }
         val bus = ContextCompat.getColor(context, R.color.mode_bus)
         val tram = ContextCompat.getColor(context, R.color.mode_tram)
-        style.addImage(BADGE_BUS, badge(context, bus, R.drawable.ic_bus, square = true, sizeDp = BADGE_BUS_DP))
+        style.addImage(BADGE_BUS, badge(context, bus, DR.drawable.ic_bus, square = true, sizeDp = BADGE_BUS_DP))
         style.addImage(BADGE_BUS_SMALL, badge(context, bus, null, square = true, sizeDp = BADGE_BUS_SMALL_DP))
-        style.addImage(BADGE_TRAM, badge(context, tram, R.drawable.ic_tram, square = false, sizeDp = BADGE_TRAM_DP))
+        style.addImage(BADGE_TRAM, badge(context, tram, DR.drawable.ic_tram, square = false, sizeDp = BADGE_TRAM_DP))
         AvailabilityLevel.entries.forEach { level ->
             val color = ContextCompat.getColor(context, ModeStyle.availability(level))
             style.addImage(biziBadgeId(level), badge(context, color, null, square = false, sizeDp = BADGE_BIZI_DP))
         }
-        val onPlace = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimary, ICON_LIGHT)
+        val onPlace = context.colorScheme.argb { it.onPrimary }
         PlaceIcon.entries.forEach { icon -> style.addImage(placeIconId(icon.key), iconBitmap(context, icon.drawable, onPlace)) }
         installPucks(style, context)
         TransportMode.entries.forEach { style.addSource(GeoJsonSource(sourceId(it), empty())) }
@@ -176,7 +177,7 @@ object StopMarkers {
         val bus = hex(ContextCompat.getColor(context, R.color.mode_bus))
         val tram = hex(ContextCompat.getColor(context, R.color.mode_tram))
         // Las ubicaciones guardadas llevan el color del tema (ya en su tono claro u oscuro).
-        val place = hex(MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0))
+        val place = hex(context.colorScheme.argb { it.primary })
         val halo = if (night) "#000000" else "#FFFFFF"
         return listOf(
             // Bus a media distancia: cuadradito rojo sin icono y sólo los que no se pisan; de cerca, todos con el bus dentro.
@@ -375,7 +376,7 @@ object StopMarkers {
         }
         if (symbol != null) {
             val iconSize = (shape * 0.6f).toInt()
-            val icon = requireNotNull(AppCompatResources.getDrawable(context, symbol)).mutate()
+            val icon = requireNotNull(ContextCompat.getDrawable(context, symbol)).mutate()
             icon.setTint(ICON_LIGHT)
             canvas.drawBitmap(icon.toBitmap(iconSize, iconSize), c - iconSize / 2f, c - iconSize / 2f, null)
         }
@@ -385,7 +386,7 @@ object StopMarkers {
     /** Un icono vectorial pintado del [color] dado, a [ICON_DP] dp. */
     private fun iconBitmap(context: Context, @DrawableRes drawable: Int, color: Int): Bitmap {
         val size = (ICON_DP * context.resources.displayMetrics.density).toInt()
-        val icon = requireNotNull(AppCompatResources.getDrawable(context, drawable)).mutate()
+        val icon = requireNotNull(ContextCompat.getDrawable(context, drawable)).mutate()
         icon.setTint(color)
         return icon.toBitmap(size, size)
     }
@@ -491,8 +492,8 @@ object StopMarkers {
     /** Chincheta del sitio elegido, con la forma de "location_on" de Material Symbols. */
     private fun pickedPin(context: Context): Bitmap {
         val density = context.resources.displayMetrics.density
-        val primary = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, 0)
-        val onPrimary = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF.toInt())
+        val primary = context.colorScheme.argb { it.primary }
+        val onPrimary = context.colorScheme.argb { it.onPrimary }
         // La silueta ocupa x 4..20, y 2..22 en la rejilla de 24 de Material Symbols; cabeza centrada en (12, 10.2).
         val unit = 1.45f * density
         val pad = 3f * density
@@ -553,7 +554,7 @@ object StopMarkers {
         canvas.drawCircle(c, c, 15f * density, ring)
         canvas.drawCircle(c, c, 12.5f * density, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = modeColor })
         val iconSize = (15 * density).toInt()
-        val icon = requireNotNull(AppCompatResources.getDrawable(context, JourneyViews.icon(mode))).mutate()
+        val icon = requireNotNull(ContextCompat.getDrawable(context, JourneyViews.icon(mode))).mutate()
         icon.setTint(ICON_LIGHT)
         canvas.drawBitmap(icon.toBitmap(iconSize, iconSize), c - iconSize / 2f, c - iconSize / 2f, null)
         return bitmap

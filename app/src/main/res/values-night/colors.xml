@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="window_background">#1A1110</color>
 
     <!-- Colores fijos del mapa (agua y parques), de Roue Libre (GPLv3). El resto sale del tema: ver MapStyleLoader. -->
     <color name="map_water">#17303A</color>

@@ -3,14 +3,18 @@ package es.zazamoving.ui.places
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.activity.ComponentActivity
 import es.zazamoving.R
+import es.zazamoving.core.designsystem.component.ConfirmDialog
+import es.zazamoving.core.designsystem.component.InfoDialog
 import es.zazamoving.core.places.ImportPlan
 import es.zazamoving.core.places.PlaceFiles
 import es.zazamoving.ui.MainViewModel
+import es.zazamoving.ui.common.showComposeDialog
 import es.zazamoving.ui.map.MapStyleLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import es.zazamoving.core.ui.R as UiR
 
 /**
  * Importa ubicaciones de un fichero GPX, KML o KMZ (lo que exportan CoMaps,
@@ -36,7 +40,7 @@ object PlaceImporter {
      * Lee [uri] y pregunta antes de guardar. [onDone] recibe lo importado
      * (sólo si se importa algo), para poder deshacerlo.
      */
-    suspend fun import(context: Context, viewModel: MainViewModel, uri: Uri, onDone: (ImportPlan) -> Unit) {
+    suspend fun import(context: ComponentActivity, viewModel: MainViewModel, uri: Uri, onDone: (ImportPlan) -> Unit) {
         val result = withContext(Dispatchers.IO) {
             runCatching {
                 val bytes = read(context, uri)
@@ -45,41 +49,45 @@ object PlaceImporter {
         }
         val imported = result.getOrNull()
         if (imported == null) {
-            val message = if (result.exceptionOrNull() is TooBig) R.string.import_too_big else R.string.import_unreadable
-            MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.import_title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            val message = if (result.exceptionOrNull() is TooBig) UiR.string.import_too_big else UiR.string.import_unreadable
+            context.showComposeDialog { dismiss ->
+                InfoDialog(context.getString(UiR.string.import_title), context.getString(message), context.getString(android.R.string.ok), dismiss)
+            }
             return
         }
-        val plan = viewModel.planImport(imported, MapStyleLoader.TILES_AREA, context.getString(R.string.import_unnamed))
-        val dialog = MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.import_title)
-            .setMessage(summary(context, plan))
-        if (plan.places.isEmpty()) {
-            dialog.setPositiveButton(android.R.string.ok, null)
-        } else {
-            dialog.setPositiveButton(R.string.import_action) { _, _ ->
-                viewModel.importPlaces(plan)
-                onDone(plan)
+        val plan = viewModel.planImport(imported, MapStyleLoader.TILES_AREA, context.getString(UiR.string.import_unnamed))
+        val title = context.getString(UiR.string.import_title)
+        val text = summary(context, plan)
+        context.showComposeDialog { dismiss ->
+            if (plan.places.isEmpty()) {
+                InfoDialog(title, text, context.getString(android.R.string.ok), dismiss)
+            } else {
+                ConfirmDialog(
+                    title = title,
+                    text = text,
+                    confirm = context.getString(UiR.string.import_action),
+                    dismiss = context.getString(UiR.string.cancel),
+                    onConfirm = {
+                        viewModel.importPlaces(plan)
+                        onDone(plan)
+                    },
+                    onDismiss = dismiss,
+                )
             }
-            dialog.setNegativeButton(R.string.cancel, null)
         }
-        dialog.show()
     }
 
     private fun summary(context: Context, plan: ImportPlan): String {
         val res = context.resources
         return buildList {
             if (plan.places.isEmpty()) {
-                add(context.getString(R.string.import_nothing))
+                add(context.getString(UiR.string.import_nothing))
             } else {
-                add(res.getQuantityString(R.plurals.import_count, plan.places.size, plan.places.size))
-                if (plan.newFolders.isNotEmpty()) add(context.getString(R.string.import_new_folders, plan.newFolders.joinToString(", ") { "«$it»" }))
+                add(res.getQuantityString(UiR.plurals.import_count, plan.places.size, plan.places.size))
+                if (plan.newFolders.isNotEmpty()) add(context.getString(UiR.string.import_new_folders, plan.newFolders.joinToString(", ") { "«$it»" }))
             }
-            if (plan.outside > 0) add(res.getQuantityString(R.plurals.import_outside, plan.outside, plan.outside))
-            if (plan.duplicates > 0) add(res.getQuantityString(R.plurals.import_duplicates, plan.duplicates, plan.duplicates))
+            if (plan.outside > 0) add(res.getQuantityString(UiR.plurals.import_outside, plan.outside, plan.outside))
+            if (plan.duplicates > 0) add(res.getQuantityString(UiR.plurals.import_duplicates, plan.duplicates, plan.duplicates))
         }.joinToString("\n\n")
     }
 

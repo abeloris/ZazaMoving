@@ -1395,11 +1395,11 @@
       "zoom"
      ],
      13,
-     1.4,
+     1.2,
      15,
-     4.4,
+     3.4,
      16,
-     5.6,
+     5,
      18,
      8
     ],
@@ -1422,10 +1422,24 @@
        ],
        "yes"
       ],
-      0.3,
-      0.55
+      0.1,
+      0.15
      ],
      15,
+     [
+      "case",
+      [
+       "==",
+       [
+        "get",
+        "tunnel"
+       ],
+       "yes"
+      ],
+      0.2,
+      0.4
+     ],
+     16.5,
      [
       "case",
       [
@@ -1498,10 +1512,24 @@
        ],
        "yes"
       ],
-      0.3,
-      0.55
+      0.25,
+      0.4
      ],
      15,
+     [
+      "case",
+      [
+       "==",
+       [
+        "get",
+        "tunnel"
+       ],
+       "yes"
+      ],
+      0.35,
+      0.7
+     ],
+     16.5,
      [
       "case",
       [
@@ -1758,6 +1786,30 @@
    },
    "layout": {
     "visibility": "none"
+   }
+  },
+  {
+   "id": "housenumber-labels",
+   "type": "symbol",
+   "source": "vector",
+   "source-layer": "housenumber",
+   "minzoom": 18,
+   "layout": {
+    "text-field": [
+     "get",
+     "housenumber"
+    ],
+    "text-font": [
+     "Atkinson Hyperlegible Regular"
+    ],
+    "text-size": 10,
+    "text-padding": 1
+   },
+   "paint": {
+    "text-color": "{{map_label}}",
+    "text-opacity": 0.75,
+    "text-halo-color": "{{map_label_halo}}",
+    "text-halo-width": 1.2
    }
   },
   {
@@ -2193,6 +2245,609 @@
     "text-color": "{{map_label}}",
     "text-halo-color": "{{map_label_halo}}",
     "text-halo-width": 1.6
+   }
+  },
+  {
+   "id": "landmark-labels",
+   "type": "symbol",
+   "source": "vector",
+   "source-layer": "poi",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "has",
+     "name"
+    ],
+    [
+     "!=",
+     [
+      "case",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "hospital"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "clinic"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "healthcare"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "hospital"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "healthcare"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "centre"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "healthcare"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "clinic"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "university"
+       ]
+      ],
+      "education",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "college"
+       ]
+      ],
+      "education",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "school"
+       ]
+      ],
+      "education",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "tourism"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "museum"
+       ]
+      ],
+      "museum",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "place_of_worship"
+       ]
+      ],
+      "worship",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "marketplace"
+       ]
+      ],
+      "market",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "leisure"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "stadium"
+       ]
+      ],
+      "stadium",
+      ""
+     ],
+     ""
+    ],
+    [
+     ">=",
+     [
+      "zoom"
+     ],
+     [
+      "match",
+      [
+       "get",
+       "subclass"
+      ],
+      [
+       "hospital",
+       "university",
+       "stadium"
+      ],
+      15,
+      "museum",
+      16,
+      17
+     ]
+    ]
+   ],
+   "layout": {
+    "icon-image": [
+     "concat",
+     "landmark-",
+     [
+      "case",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "hospital"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "clinic"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "healthcare"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "hospital"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "healthcare"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "centre"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "healthcare"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "clinic"
+       ]
+      ],
+      "health",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "university"
+       ]
+      ],
+      "education",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "college"
+       ]
+      ],
+      "education",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "school"
+       ]
+      ],
+      "education",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "tourism"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "museum"
+       ]
+      ],
+      "museum",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "place_of_worship"
+       ]
+      ],
+      "worship",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "amenity"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "marketplace"
+       ]
+      ],
+      "market",
+      [
+       "all",
+       [
+        "==",
+        [
+         "get",
+         "class"
+        ],
+        "leisure"
+       ],
+       [
+        "==",
+        [
+         "get",
+         "subclass"
+        ],
+        "stadium"
+       ]
+      ],
+      "stadium",
+      ""
+     ]
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     15,
+     0.75,
+     17,
+     1
+    ],
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     16,
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Atkinson Hyperlegible Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     10.5,
+     18,
+     12
+    ],
+    "text-anchor": "top",
+    "text-offset": [
+     0,
+     1.0
+    ],
+    "text-max-width": 8,
+    "text-optional": true,
+    "symbol-sort-key": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "hospital",
+      "university",
+      "stadium"
+     ],
+     15,
+     "museum",
+     16,
+     17
+    ]
+   },
+   "paint": {
+    "text-color": "{{map_label}}",
+    "text-halo-color": "{{map_label_halo}}",
+    "text-halo-width": 1.4
    }
   },
   {

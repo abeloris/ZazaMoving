@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand">#C8102E</color>
+    <!-- Fondo de la ventana al abrir, antes de que pinte Compose (el "surface" del tema). -->
+    <color name="window_background">#FFF8F7</color>
     <!--
         Colores de las empresas (Bizi Zaragoza #54A097, Avanza #DB291C, tranvía
         #00CC00), ajustados para que encima se lea siempre el blanco (contraste
@@ -38,10 +40,4 @@
     <!-- Autovías y avenidas en tonos cálidos suaves, como en Google Maps o CoMaps: de lejos se distinguen de las calles. -->
     <color name="map_road_motorway">#F3CE7E</color>
     <color name="map_road_primary">#FBE6B3</color>
-
-    <!-- Diagnóstico de conexión: estado de cada servicio. -->
-    <color name="health_ok">#2E7D32</color>
-    <color name="health_degraded">#B26A00</color>
-    <color name="health_failing">#C62828</color>
-    <color name="health_unused">#858585</color>
 </resources>

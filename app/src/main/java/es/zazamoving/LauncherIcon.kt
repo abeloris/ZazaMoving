@@ -3,7 +3,7 @@ package es.zazamoving
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import es.zazamoving.data.ThemeColor
+import es.zazamoving.core.settings.ThemeColor
 
 /**
  * El icono de la app: un activity-alias por color y sólo el elegido activo. El de
@@ -24,6 +24,9 @@ object LauncherIcon {
         ThemeColor.PINK -> "LauncherPink"
     }
 
+    /** El que el manifiesto deja activo (el del color por defecto). */
+    private val DEFAULT_ALIAS = aliasOf(ThemeColor.fromName(null))
+
     private val all = ThemeColor.entries.map { aliasOf(it) }.distinct()
 
     /** Deja activo sólo el icono de [color]. No hace nada si ya lo está. */
@@ -33,10 +36,10 @@ object LauncherIcon {
         fun component(alias: String) = ComponentName(context.packageName, "es.zazamoving.$alias")
         val state = pm.getComponentEnabledSetting(component(target))
         val targetOn = state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-            (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && target == "LauncherRed")
+            (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && target == DEFAULT_ALIAS)
         val othersOff = all.filter { it != target }.all { alias ->
             val s = pm.getComponentEnabledSetting(component(alias))
-            s == PackageManager.COMPONENT_ENABLED_STATE_DISABLED || (s == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && alias != "LauncherRed")
+            s == PackageManager.COMPONENT_ENABLED_STATE_DISABLED || (s == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && alias != DEFAULT_ALIAS)
         }
         if (targetOn && othersOff) return
         // Primero se activa el nuevo: así nunca se queda la app sin icono.

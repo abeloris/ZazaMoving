@@ -19,9 +19,9 @@ import es.zazamoving.core.transport.BiziStation
 import es.zazamoving.core.transport.Stop
 import es.zazamoving.core.transport.StopKey
 import es.zazamoving.core.transport.TransportMode
+import es.zazamoving.core.ui.Texts
 import es.zazamoving.ui.MainActivity
 import es.zazamoving.ui.common.ModeStyle
-import es.zazamoving.ui.common.Texts
 import java.text.NumberFormat
 import java.util.Date
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +32,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import es.zazamoving.core.designsystem.R as DR
+import es.zazamoving.core.ui.R as UiR
 
 /**
  * Widget de una favorita. Android lo actualiza como mucho cada 30 min, así que lleva
@@ -111,7 +113,7 @@ object StopWidget {
         val key = stopOf(context, id)
         val container = context.appContainer
         val stop = key?.let { container.stopRepository.stop(it).first() }
-        if (key == null || stop == null) return views.message(context.getString(R.string.widget_no_stop))
+        if (key == null || stop == null) return views.message(context.getString(UiR.string.widget_no_stop))
         views.setOnClickPendingIntent(R.id.widget_root, openIntent(context, id, key))
         views.setImageViewResource(R.id.mode_icon, widgetIcon(stop.mode))
         views.setInt(R.id.mode_icon, "setColorFilter", ContextCompat.getColor(context, ModeStyle.color(stop.mode)))
@@ -126,12 +128,12 @@ object StopWidget {
         return when (val outcome = withTimeoutOrNull(READ_TIMEOUT_MILLIS) { container.arrivalsRepository.arrivals(stop) }) {
             is Outcome.Success -> views.arrivals(context, stop, outcome.value.sorted())
             is Outcome.Failure -> views.message(Texts.shortError(context, outcome.error))
-            null -> views.message(context.getString(R.string.widget_timeout))
+            null -> views.message(context.getString(UiR.string.widget_timeout))
         }
     }
 
     private fun RemoteViews.arrivals(context: Context, stop: Stop, list: List<Arrival>): RemoteViews {
-        if (list.isEmpty()) return message(context.getString(R.string.arrivals_empty))
+        if (list.isEmpty()) return message(context.getString(UiR.string.arrivals_empty))
         val color = ContextCompat.getColor(context, ModeStyle.color(stop.mode))
         list.zip(ROWS).forEach { (arrival, row) ->
             setViewVisibility(row.root, View.VISIBLE)
@@ -147,7 +149,7 @@ object StopWidget {
     }
 
     private fun RemoteViews.bizi(context: Context, station: BiziStation): RemoteViews {
-        if (!station.inService) return message(context.getString(R.string.bizi_out_of_service))
+        if (!station.inService) return message(context.getString(UiR.string.bizi_out_of_service))
         val number = NumberFormat.getIntegerInstance()
         setViewVisibility(R.id.bizi, View.VISIBLE)
         setTextViewText(R.id.bikes, number.format(station.bikesAvailable))
@@ -165,7 +167,7 @@ object StopWidget {
     private fun RemoteViews.updated(context: Context) {
         val time = DateFormat.getTimeFormat(context).format(Date())
         setTextViewText(R.id.updated, time)
-        setContentDescription(R.id.refresh, context.getString(R.string.widget_updated, time) + ". " + context.getString(R.string.refresh))
+        setContentDescription(R.id.refresh, context.getString(UiR.string.widget_updated, time) + ". " + context.getString(UiR.string.refresh))
     }
 
     private fun RemoteViews.showProgress(loading: Boolean) {
@@ -174,9 +176,9 @@ object StopWidget {
     }
 
     private fun widgetIcon(mode: TransportMode) = when (mode) {
-        TransportMode.BUS -> R.drawable.ic_widget_bus
-        TransportMode.TRAM -> R.drawable.ic_widget_tram
-        TransportMode.BIZI -> R.drawable.ic_widget_bizi
+        TransportMode.BUS -> DR.drawable.ic_widget_bus
+        TransportMode.TRAM -> DR.drawable.ic_widget_tram
+        TransportMode.BIZI -> DR.drawable.ic_widget_bizi
     }
 
     private fun refreshIntent(context: Context, id: Int): PendingIntent = PendingIntent.getBroadcast(

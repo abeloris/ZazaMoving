@@ -6,12 +6,13 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
-import com.google.android.material.color.MaterialColors
 import es.zazamoving.core.journey.Journey
 import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.journey.LegPlace
 import es.zazamoving.core.navigation.NavPhase
 import es.zazamoving.core.navigation.NavProgress
+import es.zazamoving.ui.common.argb
+import es.zazamoving.ui.common.colorScheme
 import es.zazamoving.ui.journey.JourneyViews
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -113,7 +114,7 @@ object RouteLayers {
     /** Paradas intermedias y nombres de las paradas de la ruta (ver la cabecera). */
     private fun installStops(style: Style, context: Context, night: Boolean) {
         val surface = if (night) "#1F1F1F" else "#FFFFFF"
-        val passed = StopMarkers.hex(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOutline, 0))
+        val passed = StopMarkers.hex(context.colorScheme.argb { it.outline })
         val modeColor = Expression.toColor(Expression.get(PROP_COLOR))
         val isPassed = Expression.eq(Expression.get(PROP_PASSED), true)
         val isNext = Expression.eq(Expression.get(PROP_KIND), KIND_NEXT)

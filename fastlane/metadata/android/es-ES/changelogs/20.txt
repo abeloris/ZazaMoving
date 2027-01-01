@@ -1,0 +1,5 @@
+La app se ha renovado por dentro y por fuera: más rápida, con un diseño más moderno e iconos nuevos.
+Tema "Negro puro" para pantallas OLED, y el color por defecto sigue a tu fondo de pantalla.
+El mapa se ve más claro: hospitales, colegios, museos y otros sitios de referencia, números de portal al acercar y la brújula gira fluida.
+Los minutos del tranvía van a la hora.
+Las rutas en Bizi ya no empiezan en una estación sin bicis ni acaban en una sin sitio.

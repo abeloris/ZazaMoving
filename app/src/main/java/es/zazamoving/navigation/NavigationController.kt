@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import es.zazamoving.core.ui.R as UiR
 
 /** Cosas que pasan navegando y que el mapa cuenta con un aviso breve. */
 sealed interface NavEvent {
@@ -240,7 +241,7 @@ class NavigationController(
         val place = shown.destination.ifEmpty { shown.journey.legs.last().to.name }
         NavigationService.alert(
             application,
-            application.getString(R.string.nav_arrived) to application.getString(R.string.nav_arrived_detail, place),
+            application.getString(UiR.string.nav_arrived) to application.getString(UiR.string.nav_arrived_detail, place),
         )
     }
 
@@ -375,7 +376,7 @@ class NavigationController(
         _events.tryEmit(NavEvent.GetOffNext(leg.to.name))
         NavigationService.alert(
             application,
-            application.getString(R.string.nav_get_off_next_title) to application.getString(R.string.nav_get_off_next, leg.to.name),
+            application.getString(UiR.string.nav_get_off_next_title) to application.getString(UiR.string.nav_get_off_next, leg.to.name),
         )
     }
 

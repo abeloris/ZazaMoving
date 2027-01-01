@@ -12,6 +12,9 @@ libs/routing/edge_estimator.cpp (tabla de giros para bici) y
 generator/osm2type.cpp. Cambio: se reescribió en Kotlin y Python, sólo con el
 modelo para España dentro de ciudad.
 
-La red de vías (assets/streets/graph.bin) contiene datos © colaboradores de
+El zoom desde el que sale cada cosa del mapa base (tools/map_tiles.py) se
+toma de data/styles/default/include/*.mapcss de CoMaps.
+
+La red de vías (assets/streets/graph.bin) y el mapa base (assets/map/) contienen datos © colaboradores de
 OpenStreetMap, disponibles con licencia ODbL 1.0
 (https://www.openstreetmap.org/copyright).

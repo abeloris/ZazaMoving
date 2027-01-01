@@ -8,70 +8,79 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.transition.AutoTransition
-import android.transition.TransitionManager
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.commit
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
-import es.zazamoving.R
+import dagger.hilt.android.AndroidEntryPoint
+import es.zazamoving.ZazaMovingApplication
 import es.zazamoving.appContainer
-import es.zazamoving.applyChosenColor
+import es.zazamoving.applyTheme
 import es.zazamoving.core.alerts.Alerts
+import es.zazamoving.core.designsystem.component.ConfirmDialog
+import es.zazamoving.core.designsystem.theme.ZazaMovingTheme
+import es.zazamoving.core.journey.LegMode
 import es.zazamoving.core.places.SavedPlace
+import es.zazamoving.core.settings.ThemeMode
 import es.zazamoving.core.transport.Freshness
+import es.zazamoving.core.transport.StopKey
 import es.zazamoving.data.UpdateState
-import es.zazamoving.databinding.ActivityMainBinding
+import es.zazamoving.data.places.PlacePoint
 import es.zazamoving.navigation.NavigationStatus
-import es.zazamoving.ui.alerts.AlertsFragment
+import es.zazamoving.nightUiMode
+import es.zazamoving.ui.common.AppOverlays
+import es.zazamoving.ui.common.HasOverlays
 import es.zazamoving.ui.common.UpdateSheet
 import es.zazamoving.ui.common.WhatsNew
-import es.zazamoving.ui.favourites.FavouritesFragment
-import es.zazamoving.ui.journey.JourneyFragment
-import es.zazamoving.ui.map.MapFragment
+import es.zazamoving.ui.common.isNightMode
+import es.zazamoving.ui.common.showComposeDialog
+import es.zazamoving.ui.map.MapController
 import es.zazamoving.ui.places.PlaceImporter
-import es.zazamoving.ui.places.PlacePoint
-import es.zazamoving.ui.places.PlaceSearchFragment
-import es.zazamoving.ui.settings.SettingsFragment
-import es.zazamoving.ui.stops.StopListFragment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import es.zazamoving.core.ui.R as UiR
 
 /**
- * Una sola actividad con cinco pestañas (mapa, cerca/buscar, favoritos, avisos, ajustes). Los
- * fragmentos se crean una vez y se muestran/ocultan, así el mapa no se
- * recarga al cambiar de pestaña.
+ * Una sola actividad con la app en Compose ([ZazaApp]): cinco pestañas (mapa, cerca,
+ * favoritos, avisos, ajustes) con el mapa siempre debajo, así no se recarga al cambiar.
  */
-class MainActivity : AppCompatActivity() {
+@AndroidEntryPoint
+class MainActivity : ComponentActivity(), HasOverlays {
 
-    private lateinit var binding: ActivityMainBinding
-    private val viewModel: MainViewModel by viewModels()
+    val viewModel: MainViewModel by viewModels()
+    private lateinit var state: AppState
+    private lateinit var map: MapController
+    override val overlays = AppOverlays()
+    private val tabsHidden = MutableStateFlow(false)
+    private val alertsBadge = MutableStateFlow(0)
 
     private val locationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -79,36 +88,32 @@ class MainActivity : AppCompatActivity() {
         if (granted.values.any { it }) viewModel.startLocation()
     }
 
+    // El modo claro u oscuro elegido en ajustes. En Android 12+ lo aplica el sistema
+    // (UiModeManager, ver applyTheme); antes, esta actividad cambia su configuración.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        val mode = (newBase.applicationContext as ZazaMovingApplication).startup.mode
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && mode != ThemeMode.SYSTEM) {
+            applyOverrideConfiguration(Configuration().apply { uiMode = nightUiMode(newBase.resources.configuration.uiMode, mode) })
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        applyChosenColor()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.updatePadding(left = bars.left, top = bars.top, right = bars.right)
-            binding.bottomNavigation.updatePadding(bottom = bars.bottom)
-            systemBottomInset = bars.bottom
-            applyTabsHidden(tabsHidden)
-            // Las pantallas superpuestas tapan la barra de pestañas: su hueco es el teclado o la barra del sistema.
-            binding.overlayHost.updatePadding(bottom = maxOf(bars.bottom, ime.bottom))
-            insets
-        }
-
-        if (savedInstanceState == null) {
-            supportFragmentManager.commit {
-                add(R.id.fragment_host, MapFragment(), TAG_MAP)
-                add(R.id.fragment_host, StopListFragment(), TAG_LIST)
-                add(R.id.fragment_host, FavouritesFragment(), TAG_FAVOURITES)
-                add(R.id.fragment_host, AlertsFragment(), TAG_ALERTS)
-                add(R.id.fragment_host, SettingsFragment(), TAG_SETTINGS)
+        state = AppState(savedInstanceState)
+        map = MapController(this, viewModel, savedInstanceState)
+        val startup = (application as ZazaMovingApplication).startup
+        // Negro puro: también la ventana, para que no se vea otro fondo al abrir.
+        if (startup.pureBlack && isNightMode) window.setBackgroundDrawable(Color.BLACK.toDrawable())
+        setContent {
+            ZazaMovingTheme(color = startup.color, pureBlack = startup.pureBlack) {
+                val hidden by tabsHidden.collectAsStateWithLifecycle()
+                val badge by alertsBadge.collectAsStateWithLifecycle()
+                ZazaApp(this, state, map, hidden, badge)
             }
-            supportFragmentManager.executePendingTransactions()
-            showTab(R.id.nav_map)
         }
+
         openStopFrom(intent)
         if (savedInstanceState == null && !importFrom(intent)) openSharedFrom(intent)
         endNavigationFrom(intent)
@@ -122,13 +127,6 @@ class MainActivity : AppCompatActivity() {
                 if (_lockScreen.value || viewModel.shownJourney.value?.navigating == true || isFinishing || isDestroyed) return@launch
                 UpdateSheet.show(this@MainActivity, release, appContainer.updater)
             }
-        }
-
-        binding.bottomNavigation.setOnItemSelectedListener { item ->
-            // Sobre la pantalla de bloqueo, el resto de la app no se abre.
-            if (_lockScreen.value && item.itemId != R.id.nav_map) return@setOnItemSelectedListener false
-            showTab(item.itemId)
-            true
         }
 
         // Refresco periódico mientras la app está en pantalla. Los avisos van
@@ -161,7 +159,10 @@ class MainActivity : AppCompatActivity() {
                 setShownOverLockScreen(journey?.navigating == true)
                 updateLockScreen()
                 navigatingBack.isEnabled = journey?.navigating == true
-                if (journey?.navigating != true) endDialog?.dismiss()
+                if (journey?.navigating != true) {
+                    endDialog?.invoke()
+                    endDialog = null
+                }
             }
         }
 
@@ -170,34 +171,23 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(viewModel.shownJourney, viewModel.navHideTabs, lockScreen) { journey, hide, locked -> locked || hide && journey?.navigating == true }
-                    .collect { hidden ->
-                        if (hidden != tabsHidden) TransitionManager.beginDelayedTransition(binding.tabsRoot, AutoTransition().setDuration(200))
-                        applyTabsHidden(hidden)
-                    }
+                    .collect { tabsHidden.value = it }
             }
         }
 
         // Marca de avisos nuevos en la pestaña; con la pestaña abierta, se dan por vistos.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(appContainer.alertsRepository.state, appContainer.preferences.seenAlerts, currentTab) { alerts, seen, tab ->
+                combine(appContainer.alertsRepository.state, appContainer.preferences.seenAlerts, snapshotFlow { state.tab }) { alerts, seen, tab ->
                     val now = System.currentTimeMillis()
                     val notify = Alerts.worthNotifying(Alerts.active(alerts.snapshot, now), now).map { it.id }.toSet()
                     Triple(notify, seen, tab)
                 }.collect { (notify, seen, tab) ->
-                    if (tab == R.id.nav_alerts) {
+                    if (tab == AppTab.ALERTS) {
                         if (notify != seen && notify.isNotEmpty()) appContainer.preferences.setSeenAlerts(notify)
-                        binding.bottomNavigation.removeBadge(R.id.nav_alerts)
+                        alertsBadge.value = 0
                     } else {
-                        val unseen = (notify - seen).size
-                        if (unseen == 0) {
-                            binding.bottomNavigation.removeBadge(R.id.nav_alerts)
-                        } else {
-                            binding.bottomNavigation.getOrCreateBadge(R.id.nav_alerts).apply {
-                                number = unseen
-                                setContentDescriptionQuantityStringsResource(R.plurals.alerts_new_badge)
-                            }
-                        }
+                        alertsBadge.value = (notify - seen).size
                     }
                 }
             }
@@ -213,6 +203,35 @@ class MainActivity : AppCompatActivity() {
                         if (opened) appContainer.updater.confirmShown() else appContainer.updater.onInstallStatus(PackageInstaller.STATUS_FAILURE, null)
                     }
                 }
+            }
+        }
+
+        // Tema y color elegidos en ajustes: se aplican recreando la pantalla (el mapa carga su estilo).
+        lifecycleScope.launch {
+            val app = application as ZazaMovingApplication
+            appContainer.preferences.themeMode.distinctUntilChanged().collect { mode ->
+                if (mode == app.startup.mode) return@collect
+                app.rememberThemeMode(mode)
+                applyTheme(app, mode)
+                // En Android 12+ el sistema ya recrea la pantalla si cambia el modo.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) recreate()
+            }
+        }
+        lifecycleScope.launch {
+            val app = application as ZazaMovingApplication
+            appContainer.preferences.pureBlack.distinctUntilChanged().collect { black ->
+                if (black == app.startup.pureBlack) return@collect
+                app.rememberPureBlack(black)
+                recreate()
+            }
+        }
+        lifecycleScope.launch {
+            val app = application as ZazaMovingApplication
+            appContainer.preferences.themeColor.distinctUntilChanged().collect { color ->
+                if (color == app.startup.color) return@collect
+                // El icono de la app, a juego, se cambia al salir de ella (ver ZazaMovingApplication.IconWhenHidden).
+                app.rememberThemeColor(color)
+                recreate()
             }
         }
 
@@ -247,9 +266,10 @@ class MainActivity : AppCompatActivity() {
         _lockScreen.value = locked
         if (locked) {
             // Lo que estuviera abierto (buscador, planificador, otra pestaña) se cierra: sólo la ruta.
-            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-            if (binding.bottomNavigation.selectedItemId != R.id.nav_map) binding.bottomNavigation.selectedItemId = R.id.nav_map
+            state.showMap()
+            state.connectionOpen = false
         }
+        state.locked = locked
     }
 
     /** Pide desbloquear el móvil y, si se hace, sigue con [action]. */
@@ -273,7 +293,8 @@ class MainActivity : AppCompatActivity() {
 
     // --- Terminar la ruta ---
 
-    private var endDialog: androidx.appcompat.app.AlertDialog? = null
+    /** Cierra la pregunta de "Terminar" si está abierta. */
+    private var endDialog: (() -> Unit)? = null
 
     /**
      * Terminar la ruta nunca va de un solo toque (tarjeta o notificación):
@@ -288,14 +309,18 @@ class MainActivity : AppCompatActivity() {
                 requestUnlock { viewModel.stopNavigation() }
                 return@launch
             }
-            if (endDialog?.isShowing == true) return@launch
-            val onBike = viewModel.navOnboard.value?.mode == es.zazamoving.core.journey.LegMode.BIZI
-            endDialog = MaterialAlertDialogBuilder(this@MainActivity)
-                .setTitle(R.string.nav_end_title)
-                .setMessage(if (onBike) R.string.nav_end_message_bike else R.string.nav_end_message)
-                .setNegativeButton(R.string.nav_end_keep, null)
-                .setPositiveButton(R.string.nav_stop) { _, _ -> viewModel.stopNavigation() }
-                .show()
+            if (endDialog != null) return@launch
+            val onBike = viewModel.navOnboard.value?.mode == LegMode.BIZI
+            endDialog = showComposeDialog(onDismiss = { endDialog = null }) { dismiss ->
+                ConfirmDialog(
+                    title = stringResource(UiR.string.nav_end_title),
+                    text = stringResource(if (onBike) UiR.string.nav_end_message_bike else UiR.string.nav_end_message),
+                    confirm = stringResource(UiR.string.nav_stop),
+                    dismiss = stringResource(UiR.string.nav_end_keep),
+                    onConfirm = viewModel::stopNavigation,
+                    onDismiss = dismiss,
+                )
+            }
         }
     }
 
@@ -303,7 +328,7 @@ class MainActivity : AppCompatActivity() {
     private fun endNavigationFrom(intent: Intent) {
         if (intent.action != ACTION_END_NAVIGATION) return
         intent.action = null
-        if (binding.bottomNavigation.selectedItemId != R.id.nav_map) binding.bottomNavigation.selectedItemId = R.id.nav_map
+        state.selectTab(AppTab.MAP)
         confirmEndNavigation()
     }
 
@@ -315,10 +340,10 @@ class MainActivity : AppCompatActivity() {
     private val navigatingBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             when {
-                supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
-                binding.bottomNavigation.selectedItemId != R.id.nav_map -> binding.bottomNavigation.selectedItemId = R.id.nav_map
+                state.overlays.size > 1 -> state.back()
+                state.tab != AppTab.MAP -> state.selectTab(AppTab.MAP)
                 else -> {
-                    if (!_lockScreen.value) Toast.makeText(this@MainActivity, R.string.nav_keeps_going, Toast.LENGTH_SHORT).show()
+                    if (!_lockScreen.value) Toast.makeText(this@MainActivity, UiR.string.nav_keeps_going, Toast.LENGTH_SHORT).show()
                     moveTaskToBack(true)
                 }
             }
@@ -351,19 +376,17 @@ class MainActivity : AppCompatActivity() {
         if (hasFocus) updateLockScreen()
     }
 
-    private var tabsHidden = false
-    private var systemBottomInset = 0
-
-    /** Sin la barra de pestañas, el hueco de la barra del sistema lo pone el contenido. */
-    private fun applyTabsHidden(hidden: Boolean) {
-        tabsHidden = hidden
-        binding.bottomNavigation.isVisible = !hidden
-        binding.fragmentHost.updatePadding(bottom = if (hidden) systemBottomInset else 0)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        state.save(outState)
+        map.onSaveInstanceState(outState)
     }
 
-    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
-        super.onRestoreInstanceState(savedInstanceState)
-        currentTab.value = binding.bottomNavigation.selectedItemId
+    @Deprecated("Sigue siendo lo que usa MapView")
+    override fun onLowMemory() {
+        @Suppress("DEPRECATION")
+        super.onLowMemory()
+        map.onLowMemory()
     }
 
     override fun onStop() {
@@ -422,13 +445,17 @@ class MainActivity : AppCompatActivity() {
     fun importPlaces(uri: Uri) {
         lifecycleScope.launch {
             PlaceImporter.import(this@MainActivity, viewModel, uri) { plan ->
-                supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-                binding.bottomNavigation.selectedItemId = R.id.nav_favourites
+                state.closeOverlays()
+                state.selectTab(AppTab.FAVOURITES)
                 val count = plan.places.size
-                Snackbar.make(binding.root, resources.getQuantityString(R.plurals.import_done, count, count), Snackbar.LENGTH_LONG)
-                    .setAnchorView(binding.bottomNavigation)
-                    .setAction(R.string.undo) { viewModel.undoImport(plan) }
-                    .show()
+                lifecycleScope.launch {
+                    val result = state.snackbar.showSnackbar(
+                        resources.getQuantityString(UiR.plurals.import_done, count, count),
+                        actionLabel = getString(UiR.string.undo),
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoImport(plan)
+                }
             }
         }
     }
@@ -437,7 +464,6 @@ class MainActivity : AppCompatActivity() {
     private fun openStopFrom(intent: Intent) {
         val key = intent.getStringExtra(EXTRA_STOP) ?: return
         intent.removeExtra(EXTRA_STOP)
-        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         showOnMap(key)
     }
 
@@ -454,84 +480,49 @@ class MainActivity : AppCompatActivity() {
         } ?: return
         // Una sola vez: al girar la pantalla no se vuelve a abrir.
         intent.action = null
-        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        binding.bottomNavigation.selectedItemId = R.id.nav_map
-        Toast.makeText(this, R.string.shared_opening, Toast.LENGTH_SHORT).show()
-        viewModel.openShared(text, getString(R.string.shared_place)) { found ->
-            if (!found) Toast.makeText(this, R.string.shared_not_found, Toast.LENGTH_LONG).show()
+        state.showMap()
+        Toast.makeText(this, UiR.string.shared_opening, Toast.LENGTH_SHORT).show()
+        viewModel.openShared(text, getString(UiR.string.shared_place)) { found ->
+            if (!found) Toast.makeText(this, UiR.string.shared_not_found, Toast.LENGTH_LONG).show()
         }
     }
 
     /** Para que la lista o favoritos puedan llevar al mapa centrado en una parada. */
     fun showOnMap(stopKey: String) {
-        binding.bottomNavigation.selectedItemId = R.id.nav_map
-        (supportFragmentManager.findFragmentByTag(TAG_MAP) as? MapFragment)?.focusStop(stopKey)
+        state.showMap()
+        map.focusStop(stopKey)
     }
 
-    /** Abre el buscador de sitios; el resultado llega por setFragmentResult con [requestKey]. */
-    fun openPlaceSearch(requestKey: String, hint: String, allowMyLocation: Boolean) {
-        supportFragmentManager.commit {
-            setReorderingAllowed(true)
-            setCustomAnimations(R.anim.overlay_enter, 0, 0, R.anim.overlay_exit)
-            add(R.id.overlay_host, PlaceSearchFragment.newInstance(requestKey, hint, allowMyLocation))
-            addToBackStack(null)
-        }
+    /** Abre el buscador de sitios; el sitio elegido va a quien lo pidió ([request]). */
+    fun openPlaceSearch(request: PlaceRequest, hint: String, allowMyLocation: Boolean) {
+        state.open(Overlay.Search(request, hint, allowMyLocation))
     }
 
     /** Abre el planificador. Sin [from], sale de "mi ubicación". */
     fun openJourney(from: PlacePoint? = null, to: PlacePoint?) {
-        supportFragmentManager.commit {
-            setReorderingAllowed(true)
-            setCustomAnimations(R.anim.overlay_enter, 0, 0, R.anim.overlay_exit)
-            add(R.id.overlay_host, JourneyFragment.newInstance(from, to))
-            addToBackStack(null)
-        }
+        state.open(Overlay.Journey(from, to))
     }
 
-    /** Cierra buscador y planificador y deja el mapa delante (donde se dibuja la ruta elegida). */
-    fun showMapOverlaysClosed() {
-        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        binding.bottomNavigation.selectedItemId = R.id.nav_map
+    /** La ficha de una parada, en una hoja. */
+    fun openStop(key: StopKey, fromMap: Boolean = false) {
+        state.stopSheet = StopSheet(key.encode(), fromMap)
     }
 
-    /** Desde la ficha de una parada: abre la pestaña de avisos. */
-    fun showAlerts() {
-        binding.bottomNavigation.selectedItemId = R.id.nav_alerts
+    /** Diagnóstico de conexión, en una hoja. */
+    fun openConnection() {
+        state.connectionOpen = true
     }
 
     /** Desde la ficha de un poste: el recorrido de una línea, dibujado en el mapa. */
     fun showLine(line: String) {
-        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        binding.bottomNavigation.selectedItemId = R.id.nav_map
+        state.showMap()
         viewModel.showLine(line)
     }
 
-    /** Desde ajustes: abre el mapa encuadrado en una ubicación guardada. */
+    /** Desde Favoritos: abre el mapa encuadrado en una ubicación guardada. */
     fun showPlaceOnMap(place: SavedPlace) {
-        binding.bottomNavigation.selectedItemId = R.id.nav_map
-        (supportFragmentManager.findFragmentByTag(TAG_MAP) as? MapFragment)?.focusPlace(place)
-    }
-
-    /** Pestaña a la vista, para saber si los avisos se están viendo. */
-    private val currentTab = MutableStateFlow(R.id.nav_map)
-
-    private fun showTab(itemId: Int) {
-        currentTab.value = itemId
-        val target = when (itemId) {
-            R.id.nav_list -> TAG_LIST
-            R.id.nav_favourites -> TAG_FAVOURITES
-            R.id.nav_alerts -> TAG_ALERTS
-            R.id.nav_settings -> TAG_SETTINGS
-            else -> TAG_MAP
-        }
-        supportFragmentManager.commit {
-            // Fundido corto entre pestañas.
-            setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
-            listOf(TAG_MAP, TAG_LIST, TAG_FAVOURITES, TAG_ALERTS, TAG_SETTINGS).forEach { tag ->
-                val fragment: Fragment = supportFragmentManager.findFragmentByTag(tag) ?: return@forEach
-                if (tag == target) show(fragment) else hide(fragment)
-            }
-        }
+        state.showMap()
+        map.focusPlace(place)
     }
 
     companion object {
@@ -542,11 +533,6 @@ class MainActivity : AppCompatActivity() {
         const val ACTION_END_NAVIGATION = "es.zazamoving.END_NAVIGATION"
         private const val RESTORE_WAIT_MILLIS = 3_000L
 
-        private const val TAG_MAP = "map"
-        private const val TAG_LIST = "list"
-        private const val TAG_FAVOURITES = "favourites"
-        private const val TAG_ALERTS = "alerts"
         private const val TRAM_BOARD_MILLIS = 30_000L
-        private const val TAG_SETTINGS = "settings"
     }
 }

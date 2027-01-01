@@ -93,11 +93,16 @@ object TramTimesLayer {
      * dos andenes de una parada están a pocos metros: si el otro ([all]) queda
      * a un lado, la cifra va al contrario para no pisarse.
      */
+    /** Lo último que se dibujó, y en qué estilo: el estado cambia con cada lectura del GPS, los minutos no. */
+    private var rendered: Pair<Style, List<Pair<Stop, String>>>? = null
+
     fun render(style: Style, shown: List<Stop>, all: List<Stop>, times: Map<StopKey, StopArrivals>) {
+        val labels = shown.filter { it.mode == TransportMode.TRAM }.mapNotNull { stop -> times[stop.key]?.let(::label)?.let { stop to it } }
+        if (rendered?.first === style && rendered?.second == labels) return
         val source = style.getSourceAs<GeoJsonSource>(SOURCE) ?: return
+        rendered = style to labels
         val trams = all.filter { it.mode == TransportMode.TRAM }
-        val features = shown.filter { it.mode == TransportMode.TRAM }.mapNotNull { stop ->
-            val text = times[stop.key]?.let(::label) ?: return@mapNotNull null
+        val features = labels.map { (stop, text) ->
             Feature.fromGeometry(Point.fromLngLat(stop.position.longitude, stop.position.latitude)).apply {
                 addStringProperty(PROP_TEXT, text)
                 addStringProperty(PROP_SIDE, side(stop, trams))

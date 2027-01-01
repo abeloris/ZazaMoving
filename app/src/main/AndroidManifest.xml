@@ -92,11 +92,11 @@
 
         <!--
             El icono del lanzador, uno por color del tema: sólo uno está activo a
-            la vez (LauncherIcon lo cambia al elegir color en ajustes). Rojo por defecto.
+            la vez (LauncherIcon lo cambia al elegir color en ajustes). Fondo de pantalla por defecto.
         -->
         <activity-alias
             android:name=".LauncherRed"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher"
@@ -108,7 +108,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherWallpaper"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_wallpaper"
             android:roundIcon="@mipmap/ic_launcher_wallpaper"

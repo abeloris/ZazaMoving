@@ -5,21 +5,24 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.annotation.DrawableRes
-import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
-import com.google.android.material.color.MaterialColors
 import es.zazamoving.R
+import es.zazamoving.core.designsystem.theme.isPureBlack
 import es.zazamoving.core.geo.GeoBounds
+import es.zazamoving.ui.common.argb
+import es.zazamoving.ui.common.colorScheme
 import es.zazamoving.ui.common.isNightMode
 import java.io.File
 import org.maplibre.android.maps.Style
-import com.google.android.material.R as MR
+import es.zazamoving.core.designsystem.R as DR
 
 /**
- * Mapa base incluido en la app: teselas de OpenStreetMap (assets/map/zaragoza.mbtiles)
- * y estilo (assets/map/style.json), derivados de Roue Libre (GPLv3). Los huecos
+ * Mapa base incluido en la app: teselas de OpenStreetMap (assets/map/zaragoza.mbtiles,
+ * de tools/map_tiles.py) y estilo (assets/map/style.json, derivado de Roue Libre). Los huecos
  * `{{...}}` del estilo se rellenan al cargar: colores del tema y ruta de las teselas.
  */
 object MapStyleLoader {
@@ -32,7 +35,7 @@ object MapStyleLoader {
      * Nombre del fichero instalado. Súbelo al cambiar las teselas del APK
      * para que se copien de nuevo (y se borre el anterior).
      */
-    private const val TILES_FILE = "zaragoza-2026-08.mbtiles"
+    private const val TILES_FILE = "zaragoza-2026-12.mbtiles"
 
     /**
      * Colores que no dependen del tema: el agua es azul y los parques verdes
@@ -56,31 +59,33 @@ object MapStyleLoader {
      */
     private fun themeColours(context: Context): Map<String, Int> {
         val night = context.isNightMode
-        fun attr(id: Int) = MaterialColors.getColor(context, id, 0)
-        val land = attr(MR.attr.colorSurfaceContainer)
+        val scheme = context.colorScheme
+        fun attr(pick: (ColorScheme) -> Color) = scheme.argb(pick)
+        // Con negro puro, la tierra también.
+        val land = attr(if (scheme.isPureBlack) ColorScheme::surface else ColorScheme::surfaceContainer)
         return mapOf(
             "map_land" to land,
             // Escalonado para que se distinga todo: de día, suelo < edificios y calles
             // blancas con borde; de noche, suelo < edificios < calles < avenidas, con
             // bordes más oscuros que el suelo para que las calles se recorten.
-            "map_building" to attr(if (night) MR.attr.colorSurfaceContainerHigh else MR.attr.colorSurfaceContainerHighest),
-            "map_building_edge" to attr(if (night) MR.attr.colorSurfaceContainerHighest else MR.attr.colorOutlineVariant),
-            "map_road_major" to attr(if (night) MR.attr.colorOutlineVariant else MR.attr.colorSurfaceContainerLowest),
-            "map_road_minor" to attr(if (night) MR.attr.colorSurfaceBright else MR.attr.colorSurfaceContainerLowest),
-            "map_road_major_edge" to attr(if (night) MR.attr.colorSurfaceContainerLowest else MR.attr.colorOutline),
-            "map_road_minor_edge" to attr(if (night) MR.attr.colorSurfaceContainerLow else MR.attr.colorOutlineVariant),
-            "map_path" to attr(MR.attr.colorOutline),
-            "map_rail" to attr(MR.attr.colorOutline),
+            "map_building" to attr(if (night) ColorScheme::surfaceContainerHigh else ColorScheme::surfaceContainerHighest),
+            "map_building_edge" to attr(if (night) ColorScheme::surfaceContainerHighest else ColorScheme::outlineVariant),
+            "map_road_major" to attr(if (night) ColorScheme::outlineVariant else ColorScheme::surfaceContainerLowest),
+            "map_road_minor" to attr(if (night) ColorScheme::surfaceBright else ColorScheme::surfaceContainerLowest),
+            "map_road_major_edge" to attr(if (night) ColorScheme::surfaceContainerLowest else ColorScheme::outline),
+            "map_road_minor_edge" to attr(if (night) ColorScheme::surfaceContainerLow else ColorScheme::outlineVariant),
+            "map_path" to attr(ColorScheme::outline),
+            "map_rail" to attr(ColorScheme::outline),
             // Borde de los puentes: más oscuro que el de las avenidas, para ver dónde se cruza el río.
-            "map_bridge_edge" to attr(if (night) MR.attr.colorOutline else MR.attr.colorOnSurfaceVariant),
-            "map_boundary" to attr(MR.attr.colorOutlineVariant),
+            "map_bridge_edge" to attr(if (night) ColorScheme::outline else ColorScheme::onSurfaceVariant),
+            "map_boundary" to attr(ColorScheme::outlineVariant),
             // Carril bici como en la calle: banda de color con borde del color de la
             // calzada y, de cerca, la línea discontinua del centro y bicis pintadas.
-            "map_cycleway" to attr(MR.attr.colorTertiary),
-            "map_cycleway_casing" to attr(if (night) MR.attr.colorSurfaceBright else MR.attr.colorSurfaceContainerLowest),
-            "map_cycleway_mark" to attr(MR.attr.colorOnTertiary),
-            "map_label" to attr(MR.attr.colorOnSurfaceVariant),
-            "map_label_strong" to attr(MR.attr.colorOnSurface),
+            "map_cycleway" to attr(ColorScheme::tertiary),
+            "map_cycleway_casing" to attr(if (night) ColorScheme::surfaceBright else ColorScheme::surfaceContainerLowest),
+            "map_cycleway_mark" to attr(ColorScheme::onTertiary),
+            "map_label" to attr(ColorScheme::onSurfaceVariant),
+            "map_label_strong" to attr(ColorScheme::onSurface),
             "map_label_halo" to land,
         )
     }
@@ -92,9 +97,9 @@ object MapStyleLoader {
      */
     fun installImages(style: Style, context: Context) {
         val night = context.isNightMode
-        val fill = MaterialColors.getColor(context, MR.attr.colorTertiary, 0)
-        val mark = MaterialColors.getColor(context, MR.attr.colorOnTertiary, 0)
-        val ring = MaterialColors.getColor(context, if (night) MR.attr.colorSurfaceBright else MR.attr.colorSurfaceContainerLowest, 0)
+        val fill = context.colorScheme.argb { it.tertiary }
+        val mark = context.colorScheme.argb { it.onTertiary }
+        val ring = context.colorScheme.argb(if (night) ColorScheme::surfaceBright else ColorScheme::surfaceContainerLowest)
         val size = (18 * context.resources.displayMetrics.density).toInt()
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
@@ -103,20 +108,51 @@ object MapStyleLoader {
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
         paint.color = fill
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - size / 9f, paint)
-        val icon = AppCompatResources.getDrawable(context, R.drawable.ic_place_pedal_bike)!!.mutate()
+        val icon = ContextCompat.getDrawable(context, DR.drawable.ic_place_pedal_bike)!!.mutate()
         icon.setTint(mark)
         val inset = size / 4
         canvas.drawBitmap(icon.toBitmap(size - 2 * inset, size - 2 * inset), inset.toFloat(), inset.toFloat(), null)
         style.addImage(CYCLEWAY_BIKE_IMAGE, bitmap)
-        style.addImage(STATION_TRAIN_IMAGE, stationIcon(context, R.drawable.ic_place_train))
-        style.addImage(STATION_BUS_IMAGE, stationIcon(context, R.drawable.ic_bus))
+        style.addImage(STATION_TRAIN_IMAGE, stationIcon(context, DR.drawable.ic_place_train))
+        style.addImage(STATION_BUS_IMAGE, stationIcon(context, DR.drawable.ic_bus))
+        LANDMARKS.forEach { (kind, pair) -> style.addImage("landmark-$kind", landmarkIcon(context, pair.first, pair.second, ring)) }
+    }
+
+    /**
+     * Sitios de referencia (capa "landmark-labels" del estilo): un color fijo por tipo, ni rojo,
+     * ni verde, ni turquesa (son del bus, el tranvía y la Bizi). Nada de tiendas ni bares.
+     */
+    private val LANDMARKS = mapOf(
+        "health" to (DR.drawable.ic_place_medical_services to 0xFFD6336C.toInt()),
+        "education" to (DR.drawable.ic_place_school to 0xFF5B6CC9.toInt()),
+        "museum" to (DR.drawable.ic_place_museum to 0xFF9C4DCC.toInt()),
+        "worship" to (DR.drawable.ic_place_church to 0xFF7A6F69.toInt()),
+        "market" to (DR.drawable.ic_place_storefront to 0xFFE67700.toInt()),
+        "stadium" to (DR.drawable.ic_place_stadium to 0xFF2F8FD1.toInt()),
+    )
+
+    /** Círculo del color del tipo, con borde del fondo del mapa y el símbolo en blanco. */
+    private fun landmarkIcon(context: Context, @DrawableRes symbol: Int, fill: Int, ring: Int): Bitmap {
+        val size = (20 * context.resources.displayMetrics.density).toInt()
+        val bitmap = createBitmap(size, size)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = ring
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.color = fill
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - size / 12f, paint)
+        val icon = ContextCompat.getDrawable(context, symbol)!!.mutate()
+        icon.setTint(0xFFFFFFFF.toInt())
+        val inset = size / 4
+        canvas.drawBitmap(icon.toBitmap(size - 2 * inset, size - 2 * inset), inset.toFloat(), inset.toFloat(), null)
+        return bitmap
     }
 
     /** Icono de estación (tren o autobuses): círculo claro con borde y el símbolo dentro, del tema actual. */
     private fun stationIcon(context: Context, @DrawableRes symbol: Int): Bitmap {
-        val ring = MaterialColors.getColor(context, MR.attr.colorOnSurfaceVariant, 0)
-        val fill = MaterialColors.getColor(context, MR.attr.colorSurfaceContainerLowest, 0)
-        val mark = MaterialColors.getColor(context, MR.attr.colorOnSurface, 0)
+        val ring = context.colorScheme.argb { it.onSurfaceVariant }
+        val fill = context.colorScheme.argb { it.surfaceContainerLowest }
+        val mark = context.colorScheme.argb { it.onSurface }
         val size = (22 * context.resources.displayMetrics.density).toInt()
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
@@ -125,7 +161,7 @@ object MapStyleLoader {
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
         paint.color = fill
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - size / 14f, paint)
-        val icon = AppCompatResources.getDrawable(context, symbol)!!.mutate()
+        val icon = ContextCompat.getDrawable(context, symbol)!!.mutate()
         icon.setTint(mark)
         val inset = size / 4
         canvas.drawBitmap(icon.toBitmap(size - 2 * inset, size - 2 * inset), inset.toFloat(), inset.toFloat(), null)
@@ -144,7 +180,7 @@ object MapStyleLoader {
     val TILES_AREA = GeoBounds(north = 41.714955, east = -0.786982, south = 41.581231, west = -0.998425)
 
     /** Las fuentes van dentro del APK (assets/glyphs), con licencia SIL OFL. */
-    /** Capa de edificios en 3D del estilo: oculta hasta que se inclina el mapa (ver MapFragment.render3d). */
+    /** Capa de edificios en 3D del estilo: oculta hasta que se inclina el mapa (ver MapController.render3d). */
     const val BUILDINGS_3D_LAYER = "buildings-3d"
 
     const val FONT_BOLD = "Atkinson Hyperlegible Bold"

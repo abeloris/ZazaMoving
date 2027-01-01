@@ -1,4 +1,7 @@
-"""Genera overlays de color Material 3 (claro y oscuro) para ZazaMoving.
+"""Genera las paletas Material 3 (claro y oscuro) de cada color de ZazaMoving.
+
+Salidas: overlays de tema en XML (vistas antiguas) y, si se da la tercera ruta,
+los ColorScheme de Compose (core/designsystem/.../theme/Palettes.kt).
 
 Aproxima HCT con CIELAB LCh: el "tono" de Material es L*, así que para cada
 rol se fija L* y se mantiene el tono (h) de la semilla, reduciendo el croma
@@ -117,7 +120,52 @@ def document(dark):
     body = "\n\n".join(overlay(n, h, dark) for n, h in SEEDS.items())
     return f"{head}\n{body}\n</resources>\n"
 
+COMPOSE_NAMES = {
+    "colorPrimary": "primary", "colorOnPrimary": "onPrimary",
+    "colorPrimaryContainer": "primaryContainer", "colorOnPrimaryContainer": "onPrimaryContainer",
+    "colorPrimaryInverse": "inversePrimary",
+    "colorSecondary": "secondary", "colorOnSecondary": "onSecondary",
+    "colorSecondaryContainer": "secondaryContainer", "colorOnSecondaryContainer": "onSecondaryContainer",
+    "colorTertiary": "tertiary", "colorOnTertiary": "onTertiary",
+    "colorTertiaryContainer": "tertiaryContainer", "colorOnTertiaryContainer": "onTertiaryContainer",
+    "android:colorBackground": "background", "colorOnBackground": "onBackground",
+    "colorSurface": "surface", "colorOnSurface": "onSurface",
+    "colorSurfaceDim": "surfaceDim", "colorSurfaceBright": "surfaceBright",
+    "colorSurfaceContainerLowest": "surfaceContainerLowest", "colorSurfaceContainerLow": "surfaceContainerLow",
+    "colorSurfaceContainer": "surfaceContainer", "colorSurfaceContainerHigh": "surfaceContainerHigh",
+    "colorSurfaceContainerHighest": "surfaceContainerHighest",
+    "colorSurfaceInverse": "inverseSurface", "colorOnSurfaceInverse": "inverseOnSurface",
+    "colorSurfaceVariant": "surfaceVariant", "colorOnSurfaceVariant": "onSurfaceVariant",
+    "colorOutline": "outline", "colorOutlineVariant": "outlineVariant",
+}
+
+def scheme(name, hx, dark):
+    seed = hex_to_lch(hx)
+    chroma = {"p": max(seed[1], 48), "s": 16, "t": 24, "n": 4, "nv": 8}
+    tertiary = (seed[0], seed[1], seed[2] + math.radians(60))
+    fn = "darkColorScheme" if dark else "lightColorScheme"
+    lines = [f"internal val {name}{'Dark' if dark else 'Light'} = {fn}("]
+    for role, (palette, light_tone, dark_tone) in ROLES.items():
+        src = tertiary if palette == "t" else seed
+        lines.append(f"    {COMPOSE_NAMES[role]} = Color(0xFF{tone(src, dark_tone if dark else light_tone, chroma[palette])[1:]}),")
+    for role, (palette, light_tone, dark_tone) in NEUTRAL_ROLES.items():
+        lines.append(f"    {COMPOSE_NAMES[role]} = Color(0xFF{tone(seed, dark_tone if dark else light_tone, chroma[palette])[1:]}),")
+    lines.append(f"    surfaceTint = Color(0xFF{tone(seed, 80 if dark else 40, chroma['p'])[1:]}),")
+    lines.append(")")
+    return "\n".join(lines)
+
+def kotlin():
+    head = ("// Generado por tools/palettes.py: no editar a mano.\n"
+            "package es.zazamoving.core.designsystem.theme\n\n"
+            "import androidx.compose.material3.darkColorScheme\n"
+            "import androidx.compose.material3.lightColorScheme\n"
+            "import androidx.compose.ui.graphics.Color\n")
+    body = "\n\n".join(scheme(n, h, d) for n, h in SEEDS.items() for d in (False, True))
+    return f"{head}\n{body}\n"
+
 if __name__ == "__main__":
     light_path, dark_path = sys.argv[1], sys.argv[2]
     open(light_path, "w").write(document(False))
     open(dark_path, "w").write(document(True))
+    if len(sys.argv) > 3:
+        open(sys.argv[3], "w").write(kotlin())

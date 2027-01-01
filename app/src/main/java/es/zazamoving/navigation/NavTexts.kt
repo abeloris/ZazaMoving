@@ -12,9 +12,10 @@ import es.zazamoving.core.navigation.NavProgress
 import es.zazamoving.core.navigation.NavigationTracker
 import es.zazamoving.core.navigation.Onboard
 import es.zazamoving.core.transport.BiziStation
+import es.zazamoving.core.ui.Texts
 import es.zazamoving.ui.ShownJourney
-import es.zazamoving.ui.common.Texts
 import es.zazamoving.ui.journey.JourneyViews
+import es.zazamoving.core.ui.R as UiR
 
 /** Qué toca ahora, en palabras: lo mismo en la tarjeta del mapa y en la notificación. */
 data class NavText(
@@ -55,8 +56,8 @@ object NavTexts {
         var stopsLine: String? = null
         var chip: String? = null
         // Lo que puede fallar va primero: es lo que hay que saber antes que nada.
-        if (now.offRoute) details += context.getString(R.string.nav_off_route)
-        if (!now.located) details += context.getString(R.string.nav_no_location)
+        if (now.offRoute) details += context.getString(UiR.string.nav_off_route)
+        if (!now.located) details += context.getString(UiR.string.nav_no_location)
         // Con la bici cogida, lo gastado va en el cronómetro (tarjeta y notificación), sea cual sea la fase.
         val biziCost = extras.onboard?.takeIf { it.mode == LegMode.BIZI }?.let { bike ->
             val elapsed = extras.nowMillis - bike.sinceMillis
@@ -68,56 +69,56 @@ object NavTexts {
                 chip = distance
                 // Llegando a la parada: cuándo pasa de verdad el próximo.
                 extras.departures?.takeIf { it.legIndex == now.legIndex + 1 }?.let { details += departuresText(context, it) }
-                context.getString(R.string.nav_walk_to, if (isLast) shown.destination.ifEmpty { context.getString(R.string.route_destination) } else leg.to.name)
+                context.getString(UiR.string.nav_walk_to, if (isLast) shown.destination.ifEmpty { context.getString(UiR.string.route_destination) } else leg.to.name)
             }
             NavPhase.UNLOCKING -> {
                 leg.from.biziNumber?.let { bizi[it] }?.let {
-                    details += res.getQuantityString(R.plurals.bizi_bikes, it.bikesAvailable, it.bikesAvailable)
+                    details += res.getQuantityString(UiR.plurals.bizi_bikes, it.bikesAvailable, it.bikesAvailable)
                 }
-                context.getString(R.string.nav_unlock, leg.from.name)
+                context.getString(UiR.string.nav_unlock, leg.from.name)
             }
             NavPhase.CYCLING -> {
                 distance?.let { details += it }
                 chip = distance
                 leg.to.biziNumber?.let { bizi[it] }?.let {
-                    details += res.getQuantityString(R.plurals.bizi_free_docks, it.docksAvailable, it.docksAvailable)
+                    details += res.getQuantityString(UiR.plurals.bizi_free_docks, it.docksAvailable, it.docksAvailable)
                 }
-                context.getString(R.string.nav_cycle_to, leg.to.name)
+                context.getString(UiR.string.nav_cycle_to, leg.to.name)
             }
             NavPhase.WAITING -> {
                 val live = extras.departures?.takeIf { it.legIndex == now.legIndex }
                 details += if (live != null) {
-                    context.getString(R.string.nav_wait_live, leg.from.name, departuresText(context, live))
+                    context.getString(UiR.string.nav_wait_live, leg.from.name, departuresText(context, live))
                 } else {
-                    context.getString(R.string.nav_wait_detail, leg.from.name, JourneyViews.time(context, leg.startMillis))
+                    context.getString(UiR.string.nav_wait_detail, leg.from.name, JourneyViews.time(context, leg.startMillis))
                 }
                 val first = live?.minutes?.firstOrNull()
                 chip = when {
                     first == null -> JourneyViews.time(context, leg.startMillis)
-                    first <= 0 -> context.getString(R.string.nav_chip_now)
-                    else -> context.getString(R.string.nav_chip_minutes, first)
+                    first <= 0 -> context.getString(UiR.string.nav_chip_now)
+                    else -> context.getString(UiR.string.nav_chip_minutes, first)
                 }
-                context.getString(R.string.nav_wait, modeName(context, leg.mode), leg.line.orEmpty(), leg.headsign.orEmpty())
+                context.getString(UiR.string.nav_wait, modeName(context, leg.mode), leg.line.orEmpty(), leg.headsign.orEmpty())
             }
             NavPhase.RIDING -> {
-                details += res.getQuantityString(R.plurals.nav_stops_left, now.stopsLeft, now.stopsLeft)
+                details += res.getQuantityString(UiR.plurals.nav_stops_left, now.stopsLeft, now.stopsLeft)
                 // Ya subido, la hora de bajada sale de la marcha real, no del horario.
                 val getOff = NavigationTracker.legEndEta(leg, now, onboard, extras.nowMillis)
-                details += context.getString(R.string.nav_riding_detail_at, leg.to.name, JourneyViews.time(context, getOff))
-                onboard?.let { details += context.getString(R.string.nav_onboard_for, minutes(extras.nowMillis - it.sinceMillis)) }
+                details += context.getString(UiR.string.nav_riding_detail_at, leg.to.name, JourneyViews.time(context, getOff))
+                onboard?.let { details += context.getString(UiR.string.nav_onboard_for, minutes(extras.nowMillis - it.sinceMillis)) }
                 val next = now.upcomingStops.firstOrNull()
                 if (next != null && now.upcomingStops.size > 1) {
-                    stopsLine = context.getString(R.string.nav_stops_line, next.name, leg.to.name)
+                    stopsLine = context.getString(UiR.string.nav_stops_line, next.name, leg.to.name)
                 }
-                chip = res.getQuantityString(R.plurals.nav_chip_stops, now.stopsLeft, now.stopsLeft)
+                chip = res.getQuantityString(UiR.plurals.nav_chip_stops, now.stopsLeft, now.stopsLeft)
                 // La siguiente es la de bajar (mismo criterio que el aviso que suena): se dice tal cual.
                 if (getOffNext(leg, now)) {
-                    context.getString(R.string.nav_get_off_now, leg.to.name)
+                    context.getString(UiR.string.nav_get_off_now, leg.to.name)
                 } else {
-                    context.getString(R.string.nav_riding, modeName(context, leg.mode), leg.line.orEmpty(), leg.headsign.orEmpty())
+                    context.getString(UiR.string.nav_riding, modeName(context, leg.mode), leg.line.orEmpty(), leg.headsign.orEmpty())
                 }
             }
-            NavPhase.ARRIVED -> context.getString(R.string.nav_arrived)
+            NavPhase.ARRIVED -> context.getString(UiR.string.nav_arrived)
         }
         val arrival = NavigationTracker.arrivalEta(shown.journey, now, extras.onboard, extras.nowMillis)
         return NavText(instruction, details, leg.mode, stopsLine, biziCost, arrival, chip)
@@ -136,14 +137,14 @@ object NavTexts {
 
     /** "Llegada 12:34". */
     fun arrival(context: Context, text: NavText): String =
-        context.getString(R.string.nav_arrive_at, JourneyViews.time(context, text.arrivalMillis))
+        context.getString(UiR.string.nav_arrive_at, JourneyViews.time(context, text.arrivalMillis))
 
     /** "Quedan 18 min" hasta el destino. */
     fun remaining(context: Context, text: NavText, nowMillis: Long): String =
-        context.getString(R.string.nav_remaining, JourneyViews.duration(context, (text.arrivalMillis - nowMillis).coerceAtLeast(0)))
+        context.getString(UiR.string.nav_remaining, JourneyViews.duration(context, (text.arrivalMillis - nowMillis).coerceAtLeast(0)))
 
     private fun modeName(context: Context, mode: LegMode): String =
-        context.getString(if (mode == LegMode.TRAM) R.string.mode_tram_lower else R.string.mode_bus_lower)
+        context.getString(if (mode == LegMode.TRAM) UiR.string.mode_tram_lower else UiR.string.mode_bus_lower)
 
     private fun minutes(millis: Long): Int = (millis / 60_000).toInt().coerceAtLeast(0)
 
@@ -151,41 +152,41 @@ object NavTexts {
     fun departuresText(context: Context, live: LiveDepartures): String {
         val first = live.minutes.first()
         val rest = live.minutes.drop(1).take(1)
-        val head = if (first <= 0) context.getString(R.string.nav_departure_now) else context.getString(R.string.nav_departure_in, first)
-        return if (rest.isEmpty()) head else context.getString(R.string.nav_departure_then, head, rest.first())
+        val head = if (first <= 0) context.getString(UiR.string.nav_departure_now) else context.getString(UiR.string.nav_departure_in, first)
+        return if (rest.isEmpty()) head else context.getString(UiR.string.nav_departure_then, head, rest.first())
     }
 
     /** "gratis", "0,50 €", con lo que queda de la franja gratis si aún lo es. */
     private fun costText(context: Context, cents: Int, elapsedMillis: Long): String {
         if (cents > 0) return BiziFare.format(cents)
         val left = BiziFare.BAND_MINUTES - minutes(elapsedMillis)
-        return context.getString(R.string.nav_bike_free_left, left.coerceAtLeast(0))
+        return context.getString(UiR.string.nav_bike_free_left, left.coerceAtLeast(0))
     }
 
     /** Título y texto del aviso de la estación de salida o de llegada (notificación y aviso en el mapa). */
     fun dockAlert(context: Context, event: NavEvent): Pair<String, String> {
         val res = context.resources
         return when (event) {
-            is NavEvent.Redirected -> context.getString(R.string.nav_dock_changed_title, event.station) to
-                context.getString(R.string.nav_dock_changed, event.previous, res.getQuantityString(R.plurals.nav_free_docks, event.docks, event.docks))
+            is NavEvent.Redirected -> context.getString(UiR.string.nav_dock_changed_title, event.station) to
+                context.getString(UiR.string.nav_dock_changed, event.previous, res.getQuantityString(UiR.plurals.nav_free_docks, event.docks, event.docks))
             is NavEvent.LowDocks -> if (event.outOfService) {
-                context.getString(R.string.nav_dock_closed_title, event.station) to
-                    context.getString(if (event.searched) R.string.nav_dock_closed_none else R.string.nav_dock_closed_no_smart)
+                context.getString(UiR.string.nav_dock_closed_title, event.station) to
+                    context.getString(if (event.searched) UiR.string.nav_dock_closed_none else UiR.string.nav_dock_closed_no_smart)
             } else {
-                context.getString(R.string.nav_dock_low_title, event.station) to context.getString(
-                    if (event.searched) R.string.nav_dock_low_none else R.string.nav_dock_low_no_smart,
-                    res.getQuantityString(R.plurals.nav_free_docks, event.docks, event.docks),
+                context.getString(UiR.string.nav_dock_low_title, event.station) to context.getString(
+                    if (event.searched) UiR.string.nav_dock_low_none else UiR.string.nav_dock_low_no_smart,
+                    res.getQuantityString(UiR.plurals.nav_free_docks, event.docks, event.docks),
                 )
             }
-            is NavEvent.PickupChanged -> context.getString(R.string.nav_pickup_changed_title, event.station) to
-                context.getString(R.string.nav_pickup_changed, event.previous, res.getQuantityString(R.plurals.nav_bikes_left, event.bikes, event.bikes))
+            is NavEvent.PickupChanged -> context.getString(UiR.string.nav_pickup_changed_title, event.station) to
+                context.getString(UiR.string.nav_pickup_changed, event.previous, res.getQuantityString(UiR.plurals.nav_bikes_left, event.bikes, event.bikes))
             is NavEvent.LowBikes -> if (event.outOfService) {
-                context.getString(R.string.nav_dock_closed_title, event.station) to
-                    context.getString(if (event.searched) R.string.nav_pickup_none else R.string.nav_pickup_closed_no_smart)
+                context.getString(UiR.string.nav_dock_closed_title, event.station) to
+                    context.getString(if (event.searched) UiR.string.nav_pickup_none else UiR.string.nav_pickup_closed_no_smart)
             } else {
-                context.getString(R.string.nav_pickup_low_title, event.station) to context.getString(
-                    if (event.searched) R.string.nav_pickup_low_none else R.string.nav_pickup_low_no_smart,
-                    res.getQuantityString(R.plurals.nav_bikes_left, event.bikes, event.bikes),
+                context.getString(UiR.string.nav_pickup_low_title, event.station) to context.getString(
+                    if (event.searched) UiR.string.nav_pickup_low_none else UiR.string.nav_pickup_low_no_smart,
+                    res.getQuantityString(UiR.plurals.nav_bikes_left, event.bikes, event.bikes),
                 )
             }
             else -> "" to ""
@@ -198,18 +199,18 @@ object NavTexts {
         val total = BiziFare.format(warning.totalCents)
         val late = warning.band >= 2
         return when {
-            warning.soon && warning.endsFree -> context.getString(R.string.bizi_warn_free_soon_title) to
-                context.getString(R.string.bizi_warn_free_soon, BiziFare.WARN_BEFORE_MINUTES, added)
-            warning.soon && late -> context.getString(R.string.bizi_warn_soon_title, BiziFare.WARN_BEFORE_MINUTES) to
-                context.getString(R.string.bizi_warn_late_soon, added)
-            warning.soon -> context.getString(R.string.bizi_warn_soon_title, BiziFare.WARN_BEFORE_MINUTES) to
-                context.getString(R.string.bizi_warn_soon, added)
-            warning.endsFree -> context.getString(R.string.bizi_warn_free_over_title) to
-                context.getString(R.string.bizi_warn_free_over, added)
-            late -> context.getString(R.string.bizi_warn_late_title) to
-                context.getString(R.string.bizi_warn_late, added, total)
-            else -> context.getString(R.string.bizi_warn_now_title, total) to
-                context.getString(R.string.bizi_warn_now, added)
+            warning.soon && warning.endsFree -> context.getString(UiR.string.bizi_warn_free_soon_title) to
+                context.getString(UiR.string.bizi_warn_free_soon, BiziFare.WARN_BEFORE_MINUTES, added)
+            warning.soon && late -> context.getString(UiR.string.bizi_warn_soon_title, BiziFare.WARN_BEFORE_MINUTES) to
+                context.getString(UiR.string.bizi_warn_late_soon, added)
+            warning.soon -> context.getString(UiR.string.bizi_warn_soon_title, BiziFare.WARN_BEFORE_MINUTES) to
+                context.getString(UiR.string.bizi_warn_soon, added)
+            warning.endsFree -> context.getString(UiR.string.bizi_warn_free_over_title) to
+                context.getString(UiR.string.bizi_warn_free_over, added)
+            late -> context.getString(UiR.string.bizi_warn_late_title) to
+                context.getString(UiR.string.bizi_warn_late, added, total)
+            else -> context.getString(UiR.string.bizi_warn_now_title, total) to
+                context.getString(UiR.string.bizi_warn_now, added)
         }
     }
 }

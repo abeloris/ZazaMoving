@@ -50,14 +50,13 @@ horario de Transitous). Si algo falla, la app dice qué y sigue con lo demás.
 ## Créditos
 
 - Basada en [Roue Libre](https://github.com/mgdx/RoueLibre) de mgdx (GPLv3):
-  arquitectura, estilo del mapa y teselas de
-  [RoueLibre-data](https://github.com/mgdx/RoueLibre-data).
+  arquitectura y estilo del mapa.
 - Datos de transporte: datos abiertos del Ayuntamiento de Zaragoza y Avanza.
 - Mapa y calles: © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
-- Rutas en bici: modelo adaptado de [CoMaps](https://codeberg.org/comaps/comaps)
+- Rutas en bici y detalle del mapa por zoom: adaptados de [CoMaps](https://codeberg.org/comaps/comaps)
   (Apache 2.0, ver `app/src/main/assets/licences/NOTICE-CoMaps.txt`).
 - Fuentes Atkinson Hyperlegible y Bricolage Grotesque (SIL OFL 1.1) e iconos de
-  [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0).
+  [Material Symbols Rounded](https://github.com/google/material-design-icons) (Apache 2.0).
 
 Gran parte del código se ha escrito con ayuda de
 [Claude Code](https://claude.com/claude-code), con las decisiones y revisiones
